@@ -1,0 +1,42 @@
+"""Application settings, loaded from environment variables and the repo-root `.env` file."""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# backend/app/config.py -> repo root is two levels up from this file's folder.
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=REPO_ROOT / ".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    # LLM provider selection. Only "gemini" exists for now; the name is kept in
+    # config so other providers can be added later without code changes elsewhere.
+    llm_provider: str = "gemini"
+    gemini_api_key: SecretStr | None = None
+    # Model names get retired; keep this in .env, never hard-coded in logic.
+    gemini_model: str = "gemini-flash-latest"
+    llm_timeout_seconds: float = 60.0
+
+    # Comma-separated list of origins allowed to call the API from a browser.
+    cors_origins: str = "http://localhost:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def llm_configured(self) -> bool:
+        return self.gemini_api_key is not None and bool(self.gemini_api_key.get_secret_value())
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
