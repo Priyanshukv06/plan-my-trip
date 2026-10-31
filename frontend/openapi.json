@@ -264,6 +264,26 @@
         "title": "Pace",
         "type": "string"
       },
+      "RefineRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "instruction": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Instruction",
+            "type": "string"
+          },
+          "itinerary": {
+            "$ref": "#/components/schemas/Itinerary"
+          }
+        },
+        "required": [
+          "itinerary",
+          "instruction"
+        ],
+        "title": "RefineRequest",
+        "type": "object"
+      },
       "Stop": {
         "properties": {
           "category": {
@@ -537,6 +557,88 @@
           }
         },
         "summary": "Generate",
+        "tags": [
+          "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/refine": {
+      "post": {
+        "description": "Apply a follow-up instruction to the itinerary the user is looking at.\n\nReturns the full updated itinerary (same validation and error codes as /generate).\nNot streamed: the current plan stays on screen until the update is complete.",
+        "operationId": "refine_api_itineraries_refine_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Itinerary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Gateway Timeout"
+          }
+        },
+        "summary": "Refine",
         "tags": [
           "itineraries"
         ]

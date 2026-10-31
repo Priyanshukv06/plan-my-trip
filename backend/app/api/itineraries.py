@@ -7,8 +7,9 @@ from app.api.deps import ProviderDep
 from app.api.errors import ERROR_RESPONSES, ErrorResponse, describe_error, error_json
 from app.llm.prompts import build_generate_prompt
 from app.schemas.itinerary import Day, Itinerary
+from app.schemas.refine_request import RefineRequest
 from app.schemas.trip_request import TripRequest
-from app.services.itinerary_service import generate_itinerary
+from app.services.itinerary_service import generate_itinerary, refine_itinerary
 from app.services.itinerary_stream import StreamEvent, stream_itinerary
 
 router = APIRouter(prefix="/api/itineraries", tags=["itineraries"])
@@ -23,6 +24,17 @@ SSE_HEADERS = {
 @router.post("/generate", response_model=Itinerary, responses=ERROR_RESPONSES)
 async def generate(request: TripRequest, provider: ProviderDep) -> Itinerary:
     outcome = await generate_itinerary(provider, request)
+    return outcome.itinerary
+
+
+@router.post("/refine", response_model=Itinerary, responses=ERROR_RESPONSES)
+async def refine(request: RefineRequest, provider: ProviderDep) -> Itinerary:
+    """Apply a follow-up instruction to the itinerary the user is looking at.
+
+    Returns the full updated itinerary (same validation and error codes as /generate).
+    Not streamed: the current plan stays on screen until the update is complete.
+    """
+    outcome = await refine_itinerary(provider, request.itinerary, request.instruction)
     return outcome.itinerary
 
 
