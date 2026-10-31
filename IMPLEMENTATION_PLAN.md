@@ -168,7 +168,7 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - `lat`/`lng` added to the app model.
 - Frontend `TripMap` component: markers per day, a route line, and list ↔ map highlighting.
 
-### P11: Weather
+### P11: Weather ✅ (plan -> real forecast -> data-built refine; Gemini function-calling "agent mode" still to do, to compare against)
 - Optional start date in preferences. The Open-Meteo client gets forecast or climate data per day; the weather summary goes into the prompt; a badge on each day.
 - Then the function-calling "agent mode" as an experiment.
 

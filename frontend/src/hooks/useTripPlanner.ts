@@ -2,6 +2,7 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { ApiError, Day, Itinerary, TripRequest } from "../api/client";
 import { refineItinerary, streamItinerary, type StreamUpdate } from "../api/itineraries";
 import { locateStops, type DestinationArea, type LatLng } from "../api/locate";
+import { fetchTripWeather, type TripWeather } from "../api/weather";
 import { moveStop, removeStop, setStopPoint, withoutEmptyDays } from "../lib/editItinerary";
 
 export type PlannerStatus = "idle" | "loading" | "streaming" | "success" | "error";
@@ -25,6 +26,8 @@ export interface PlannerState {
   /** Map data: the destination's area and progress of locating the stops. */
   mapArea: DestinationArea | null;
   mapStatus: MapStatus;
+  /** Per-day weather, fetched only when the trip has a start date. Never blocks the plan. */
+  weather: TripWeather | null;
 }
 
 type Action =
@@ -39,7 +42,8 @@ type Action =
   | { type: "locate-start" }
   | { type: "locate-area"; area: DestinationArea | null }
   | { type: "locate-point"; stopId: string; point: LatLng | null }
-  | { type: "locate-end" };
+  | { type: "locate-end" }
+  | { type: "weather"; weather: TripWeather | null };
 
 export const initialPlannerState: PlannerState = {
   status: "idle",
@@ -52,6 +56,7 @@ export const initialPlannerState: PlannerState = {
   refineError: null,
   mapArea: null,
   mapStatus: "idle",
+  weather: null,
 };
 
 export function plannerReducer(state: PlannerState, action: Action): PlannerState {
@@ -84,6 +89,7 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
         version: state.version + 1,
         mapArea: null,
         mapStatus: "idle",
+        weather: null,
       };
     case "failure":
       // partialDays are kept so the user still sees what arrived before the failure.
@@ -91,7 +97,8 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
     case "refine-start":
       return { ...state, isRefining: true, refineError: null };
     case "refine-success":
-      return { ...state, itinerary: action.itinerary, isRefining: false, version: state.version + 1 };
+      // Old weather belongs to the old day layout, so it is cleared until refetched.
+      return { ...state, itinerary: action.itinerary, isRefining: false, version: state.version + 1, weather: null };
     case "refine-failure":
       return { ...state, isRefining: false, refineError: action.error };
     case "edit":
@@ -105,6 +112,8 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
       return { ...state, itinerary: setStopPoint(state.itinerary, action.stopId, action.point) };
     case "locate-end":
       return { ...state, mapStatus: "ready" };
+    case "weather":
+      return { ...state, weather: action.weather };
   }
 }
 
@@ -122,6 +131,21 @@ export function useTripPlanner() {
     controllerRef.current = controller;
     const id = ++latestId.current;
     return { signal: controller.signal, isCurrent: () => id === latestId.current };
+  }, []);
+
+  const weatherRef = useRef<AbortController | null>(null);
+
+  /** Weather for a freshly delivered itinerary, only when the trip has a start date. */
+  const loadWeather = useCallback((itinerary: Itinerary, startDate: string | null | undefined) => {
+    weatherRef.current?.abort();
+    if (!startDate) return;
+    const controller = new AbortController();
+    weatherRef.current = controller;
+    void fetchTripWeather(itinerary, startDate, controller.signal).then((result) => {
+      if (weatherRef.current === controller && !controller.signal.aborted && result.ok) {
+        dispatch({ type: "weather", weather: result.data });
+      }
+    });
   }, []);
 
   /** Look up map coordinates for a freshly delivered itinerary (cached lookups are instant). */
@@ -144,6 +168,7 @@ export function useTripPlanner() {
     async (request: TripRequest) => {
       const { signal, isCurrent } = begin();
       locateRef.current?.abort();
+      weatherRef.current?.abort();
       dispatch({ type: "start", request });
       const result = await streamItinerary(request, signal, (update) => {
         if (isCurrent()) dispatch({ type: "stream", update });
@@ -152,11 +177,12 @@ export function useTripPlanner() {
       if (result.ok) {
         dispatch({ type: "success", itinerary: result.data });
         locate(result.data);
+        loadWeather(result.data, request.preferences?.start_date);
       } else {
         dispatch({ type: "failure", error: result.error });
       }
     },
-    [begin, locate],
+    [begin, locate, loadWeather],
   );
 
   const retry = useCallback(() => {
@@ -177,11 +203,12 @@ export function useTripPlanner() {
       if (result.ok) {
         dispatch({ type: "refine-success", itinerary: result.data });
         locate(result.data);
+        loadWeather(result.data, state.lastRequest?.preferences?.start_date);
       } else {
         dispatch({ type: "refine-failure", error: result.error });
       }
     },
-    [begin, locate, state.itinerary, state.status],
+    [begin, locate, loadWeather, state.itinerary, state.status, state.lastRequest],
   );
 
   const edit = useCallback(
@@ -204,6 +231,7 @@ export function useTripPlanner() {
     () => () => {
       controllerRef.current?.abort();
       locateRef.current?.abort();
+      weatherRef.current?.abort();
     },
     [],
   );

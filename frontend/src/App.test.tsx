@@ -114,3 +114,59 @@ test("located stops appear on the map, and map and list select each other", asyn
   await user.click(screen.getByRole("button", { name: "Show Fushimi Inari Shrine on map" }));
   expect(document.getElementById("stop-d1-s1")).toHaveAttribute("aria-current", "true");
 });
+
+test("with a start date, days show weather and rain can trigger a weather-aware refine", async () => {
+  const startDate = new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10);
+  const suggestion = "Adjust the plan for this weather forecast. Day 1: light rain.";
+  const { calls } = routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary())],
+    "/api/itineraries/weather": [
+      () =>
+        jsonResponse({
+          destination: "Kyoto, Japan",
+          suggestion,
+          days: [
+            {
+              day_id: "d1",
+              day_number: 1,
+              date: startDate,
+              source: "forecast",
+              summary: "Light rain",
+              kind: "rain",
+              temp_max: 19.6,
+              temp_min: 12.2,
+              precipitation_mm: 7.5,
+              precipitation_probability: 98,
+              wet: true,
+              outdoor_stops: ["Fushimi Inari Shrine"],
+            },
+          ],
+        }),
+    ],
+    [REFINE]: [() => jsonResponse(makeItinerary("Rain-proof Kyoto"))],
+  });
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.type(screen.getByLabelText("Describe your trip"), "Kyoto");
+  // Date inputs take the value as typed in ISO form.
+  await user.type(screen.getByLabelText("Start date"), startDate);
+  await user.click(screen.getByRole("button", { name: "Plan my trip" }));
+
+  const badge = await screen.findByTestId("weather-d1");
+  expect(badge).toHaveTextContent("🌧️ Light rain · 98% · 12–20°C (forecast)");
+  expect(badge).toHaveTextContent("Outdoor plans at risk");
+  expect(calls("/api/itineraries/weather")[0].start_date).toBe(startDate);
+
+  await user.click(screen.getByRole("button", { name: "Adjust plan for the weather" }));
+  expect(await screen.findByRole("heading", { name: "Rain-proof Kyoto" })).toBeInTheDocument();
+  expect(calls(REFINE)[0].instruction).toBe(suggestion);
+});
+
+test("without a start date no weather is requested", async () => {
+  const { calls } = routeFetch({ [STREAM]: [() => streamFor(makeItinerary())] });
+  await planTrip();
+  await screen.findByRole("heading", { name: "Kyoto Food & Temples" });
+  expect(calls("/api/itineraries/weather")).toEqual([]);
+  expect(screen.queryByRole("region", { name: "Weather advice" })).not.toBeInTheDocument();
+});

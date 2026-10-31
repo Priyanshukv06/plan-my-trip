@@ -57,12 +57,25 @@ export default function App() {
       ) : (
         planner.itinerary && (
           <>
+            {planner.weather?.suggestion && (
+              <section aria-label="Weather advice">
+                <p>Rain is forecast on days with outdoor stops.</p>
+                <button
+                  type="button"
+                  disabled={busy || planner.isRefining}
+                  onClick={() => void planner.refine(planner.weather!.suggestion!)}
+                >
+                  Adjust plan for the weather
+                </button>
+              </section>
+            )}
             <RefineForm busy={busy || planner.isRefining} error={planner.refineError} onSubmit={planner.refine} />
             <ItineraryView
               key={planner.version}
               itinerary={planner.itinerary}
               editing={{ disabled: busy || planner.isRefining, onRemove: planner.removeStop, onMove: planner.moveStop }}
               selection={{ selectedStopId, onSelect: setSelectedStopId }}
+              weather={planner.weather}
               map={
                 <TripMap
                   itinerary={planner.itinerary}

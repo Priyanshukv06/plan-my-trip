@@ -98,6 +98,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/itineraries/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Weather
+         * @description Weather per trip day (forecast when available, otherwise last year's same date), plus a
+         *     refine instruction when rain is forecast on days with outdoor stops.
+         */
+        post: operations["weather_api_itineraries_weather_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trips": {
         parameters: {
             query?: never;
@@ -178,6 +199,42 @@ export interface components {
              * @default
              */
             title: string;
+        };
+        /** DayWeather */
+        DayWeather: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Day Id */
+            day_id: string;
+            /** Day Number */
+            day_number: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "clear" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
+            /** Outdoor Stops */
+            outdoor_stops: string[];
+            /** Precipitation Mm */
+            precipitation_mm: number | null;
+            /** Precipitation Probability */
+            precipitation_probability: number | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "forecast" | "typical";
+            /** Summary */
+            summary: string;
+            /** Temp Max */
+            temp_max: number | null;
+            /** Temp Min */
+            temp_min: number | null;
+            /** Wet */
+            wet: boolean;
         };
         /** ErrorBody */
         ErrorBody: {
@@ -332,6 +389,24 @@ export interface components {
             /** Description */
             description: string;
             preferences?: components["schemas"]["TripPreferences"];
+        };
+        /** TripWeather */
+        TripWeather: {
+            /** Days */
+            days: components["schemas"]["DayWeather"][];
+            /** Destination */
+            destination: string;
+            /** Suggestion */
+            suggestion: string | null;
+        };
+        /** WeatherRequest */
+        WeatherRequest: {
+            itinerary: components["schemas"]["Itinerary"];
+            /**
+             * Start Date
+             * Format: date
+             */
+            start_date: string;
         };
     };
     responses: never;
@@ -595,6 +670,57 @@ export interface operations {
             };
             /** @description Gateway Timeout */
             504: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    weather_api_itineraries_weather_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeatherRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripWeather"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { Day, Itinerary } from "../api/client";
+import { weatherLabel, type TripWeather } from "../api/weather";
 
 export interface StopEditing {
   disabled: boolean;
@@ -13,10 +14,12 @@ export function ItineraryView({
   editing,
   selection,
   map,
+  weather,
 }: {
   itinerary: Itinerary;
   editing?: StopEditing;
   selection?: StopSelection;
+  weather?: TripWeather | null;
   /** Rendered between the overview and the day list (the trip map). */
   map?: ReactNode;
 }) {
@@ -31,7 +34,7 @@ export function ItineraryView({
       {itinerary.summary && <p>{itinerary.summary}</p>}
 
       {map}
-      <DayList days={itinerary.days} editing={editing} selection={selection} />
+      <DayList days={itinerary.days} editing={editing} selection={selection} weather={weather} />
 
       {budget && (
         <section aria-label="Budget">
@@ -61,11 +64,14 @@ export function DayList({
   days,
   editing,
   selection,
+  weather,
 }: {
   days: Day[];
   editing?: StopEditing;
   selection?: StopSelection;
+  weather?: TripWeather | null;
 }) {
+  const weatherByDay = new Map(weather?.days.map((w) => [w.day_id, w]) ?? []);
   return (
     <>
       {days.map((day) => (
@@ -74,6 +80,14 @@ export function DayList({
             Day {day.day_number}
             {day.title && `: ${day.title}`}
           </h3>
+          {weatherByDay.has(day.id) && (
+            <p data-testid={`weather-${day.id}`}>
+              {weatherByDay.get(day.id)!.date} · {weatherLabel(weatherByDay.get(day.id)!)}
+              {weatherByDay.get(day.id)!.wet && weatherByDay.get(day.id)!.outdoor_stops.length > 0 && (
+                <strong> · Outdoor plans at risk</strong>
+              )}
+            </p>
+          )}
           {day.summary && <p>{day.summary}</p>}
           {day.stops.length === 0 && <p>No stops left on this day.</p>}
           <ol>
