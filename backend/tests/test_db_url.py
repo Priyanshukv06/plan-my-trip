@@ -13,6 +13,8 @@ def test_neon_url_becomes_asyncpg_with_ssl_and_no_libpq_params() -> None:
     assert settings.connect_args["ssl"] == "require"
     # PgBouncer (transaction mode) safety
     assert settings.connect_args["statement_cache_size"] == 0
+    # Never wait forever on a dead connection.
+    assert settings.connect_args["timeout"] > 0 and settings.connect_args["command_timeout"] > 0
     name_func = settings.connect_args["prepared_statement_name_func"]
     assert name_func() != name_func()
 

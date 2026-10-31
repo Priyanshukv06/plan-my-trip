@@ -39,6 +39,10 @@ def engine_settings(raw_url: str) -> EngineSettings:
     url = url.set(drivername="postgresql+asyncpg", query=query)
 
     connect_args: dict[str, Any] = {
+        # asyncpg waits forever by default. A connection silently dropped by the network or by
+        # Neon's idle timeout would then hang a request indefinitely, so bound both phases.
+        "timeout": 15,  # seconds to establish a connection (Neon cold start is ~1-5 s)
+        "command_timeout": 20,  # seconds per query
         # Neon's "-pooler" endpoint is PgBouncer in transaction mode: a connection can be a
         # different server connection on every transaction, so asyncpg's prepared-statement
         # cache must be off and statement names must be unique.

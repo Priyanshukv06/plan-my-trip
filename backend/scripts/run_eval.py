@@ -13,6 +13,7 @@ The model is called WITHOUT fallback, so the scores belong to exactly that model
 import argparse
 import asyncio
 import json
+import logging
 import sys
 import time
 from datetime import UTC, datetime
@@ -47,41 +48,50 @@ async def locate_into(geocoder, itinerary) -> None:
             stops[event.stop_id].lat, stops[event.stop_id].lng = event.point.lat, event.point.lng
 
 
+CASE_TIMEOUT_SECONDS = 300
+
+
 async def run_case(case: dict, provider, geocoder, refine: bool, sem: asyncio.Semaphore) -> dict:
     async with sem:
-        request = TripRequest(description=case["description"], preferences=case["preferences"])
-        started = time.perf_counter()
-        result: dict[str, object] = {"id": case["id"]}
         try:
-            outcome = await generate_itinerary(provider, request)
-        except (LLMError, InvalidLLMResponseError) as exc:
-            result |= {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:200]}
-            print(f"  FAIL {case['id']}: {type(exc).__name__}", flush=True)
-            return result
-        itinerary, llm = outcome.itinerary, outcome.last_result
-        result |= {
-            "ok": True,
-            "attempts": outcome.attempts,
-            "latency_ms": round((time.perf_counter() - started) * 1000),
-            "input_tokens": llm.usage.input_tokens,
-            "output_tokens": llm.usage.output_tokens,
-            **score_plan(request, itinerary),
-        }
-        if geocoder is not None:
-            await locate_into(geocoder, itinerary)
-            result |= score_geography(itinerary)
-        if refine and len(itinerary.days) >= 2:
-            try:
-                after = (await refine_itinerary(provider, itinerary, REFINE_INSTRUCTION)).itinerary
-                result["refine_kept_share"] = refine_kept_share(itinerary, after, changed_day=1)
-                result["refine_day1_stops"] = [
-                    len(itinerary.days[0].stops),
-                    len(after.days[0].stops),
-                ]
-            except (LLMError, InvalidLLMResponseError) as exc:
-                result["refine_error"] = type(exc).__name__
-        print(f"  ok   {case['id']} ({result['latency_ms']} ms)", flush=True)
+            async with asyncio.timeout(CASE_TIMEOUT_SECONDS):
+                return await _run_case(case, provider, geocoder, refine)
+        except TimeoutError:
+            print(f"  FAIL {case['id']}: case timed out", flush=True)
+            return {"id": case["id"], "ok": False, "error": "CaseTimeout"}
+
+
+async def _run_case(case: dict, provider, geocoder, refine: bool) -> dict:
+    request = TripRequest(description=case["description"], preferences=case["preferences"])
+    started = time.perf_counter()
+    result: dict[str, object] = {"id": case["id"]}
+    try:
+        outcome = await generate_itinerary(provider, request)
+    except (LLMError, InvalidLLMResponseError) as exc:
+        result |= {"ok": False, "error": type(exc).__name__, "detail": str(exc)[:200]}
+        print(f"  FAIL {case['id']}: {type(exc).__name__}", flush=True)
         return result
+    itinerary, llm = outcome.itinerary, outcome.last_result
+    result |= {
+        "ok": True,
+        "attempts": outcome.attempts,
+        "latency_ms": round((time.perf_counter() - started) * 1000),
+        "input_tokens": llm.usage.input_tokens,
+        "output_tokens": llm.usage.output_tokens,
+        **score_plan(request, itinerary),
+    }
+    if geocoder is not None:
+        await locate_into(geocoder, itinerary)
+        result |= score_geography(itinerary)
+    if refine and len(itinerary.days) >= 2:
+        try:
+            after = (await refine_itinerary(provider, itinerary, REFINE_INSTRUCTION)).itinerary
+            result["refine_kept_share"] = refine_kept_share(itinerary, after, changed_day=1)
+            result["refine_day1_stops"] = [len(itinerary.days[0].stops), len(after.days[0].stops)]
+        except (LLMError, InvalidLLMResponseError) as exc:
+            result["refine_error"] = type(exc).__name__
+    print(f"  ok   {case['id']} ({result['latency_ms']} ms)", flush=True)
+    return result
 
 
 def summarize(results: list[dict]) -> dict[str, object]:
@@ -117,6 +127,7 @@ async def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--model", help="model to evaluate (default: GEMINI_MODEL)")
     parser.add_argument("--limit", type=int, help="only the first N cases")
+    parser.add_argument("--only", help="comma-separated case ids to run")
     parser.add_argument("--geo", action="store_true", help="geocode stops and score geography")
     parser.add_argument("--refine", action="store_true", help="also test one refinement per case")
     parser.add_argument("--concurrency", type=int, default=2)
@@ -132,7 +143,12 @@ async def main() -> int:
     db = Database(base.database_url.get_secret_value()) if args.geo and base.database_url else None
     geocoder = build_geocoder(settings, db) if args.geo else None
 
-    cases = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))[: args.limit]
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    cases = json.loads((ROOT / "cases.json").read_text(encoding="utf-8"))
+    if args.only:
+        wanted = {c.strip() for c in args.only.split(",")}
+        cases = [c for c in cases if c["id"] in wanted]
+    cases = cases[: args.limit]
     print(f"evaluating {provider.model} on {len(cases)} cases (prompt {PROMPT_VERSION})")
     sem = asyncio.Semaphore(max(1, args.concurrency))
     try:
