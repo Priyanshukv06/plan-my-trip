@@ -142,14 +142,14 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - A plain form (description + preference inputs), days and stops list, and loading/error/empty states with retry.
 - Done when a real trip can be planned in the browser.
 
-### P7: Streaming
+### P7: Streaming ✅
 - `POST /api/itineraries/stream`: SSE events `chunk {days}`, `done {itinerary}`, `error {code}`.
 - The Python brace scanner feeds the `chunk` events.
 - Stop the Gemini stream when `request.is_disconnected()`.
 - Client reader tolerating `\r\n` and handling the last frame left in the buffer.
 - Tests for the scanner and the frame handling. Smoke test for streaming.
 
-### P8: Refinement
+### P8: Refinement ✅ (follow-up: refine prompt rewrites more than asked; measure in P12 evals)
 - `POST /api/itineraries/refine` `{itinerary, instruction}`. Send the **edited** itinerary the user sees.
 - A failed refinement keeps the current plan.
 - Optional: refine a single day only (cheaper, faster).
