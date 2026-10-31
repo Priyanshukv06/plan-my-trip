@@ -172,7 +172,10 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - Optional start date in preferences. The Open-Meteo client gets forecast or climate data per day; the weather summary goes into the prompt; a badge on each day.
 - Then the function-calling "agent mode" as an experiment.
 
-### P12: Hardening, evals, CI
+### P12: Hardening, evals, CI ✅
+Baseline (gemini-flash-lite-latest, prompt v1, 20 cases): 100% valid on first try, 100% day count and pace,
+88.7% of stops geocoded, 8.2 km per day, 0.2 days per trip with a >15 km hop, refine kept 100% of untouched stops.
+The eval exposed road trips failing to geocode (Iceland 14%); an unbounded-but-nearby fallback raised it to 69%.
 - `slowapi` per-IP limits on LLM endpoints and a daily global cap.
 - Request size limits; `max_output_tokens`; logs never contain keys.
 - The eval harness script + report.
