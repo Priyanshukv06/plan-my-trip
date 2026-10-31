@@ -105,6 +105,119 @@
         "title": "Day",
         "type": "object"
       },
+      "DayWeather": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "day_id": {
+            "title": "Day Id",
+            "type": "string"
+          },
+          "day_number": {
+            "title": "Day Number",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "clear",
+              "cloudy",
+              "fog",
+              "drizzle",
+              "rain",
+              "snow",
+              "storm"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "outdoor_stops": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outdoor Stops",
+            "type": "array"
+          },
+          "precipitation_mm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precipitation Mm"
+          },
+          "precipitation_probability": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Precipitation Probability"
+          },
+          "source": {
+            "enum": [
+              "forecast",
+              "typical"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "temp_max": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Max"
+          },
+          "temp_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temp Min"
+          },
+          "wet": {
+            "title": "Wet",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "day_id",
+          "day_number",
+          "date",
+          "source",
+          "summary",
+          "kind",
+          "temp_max",
+          "temp_min",
+          "precipitation_mm",
+          "precipitation_probability",
+          "wet",
+          "outdoor_stops"
+        ],
+        "title": "DayWeather",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -538,6 +651,58 @@
         ],
         "title": "TripRequest",
         "type": "object"
+      },
+      "TripWeather": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DayWeather"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "destination": {
+            "title": "Destination",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          }
+        },
+        "required": [
+          "destination",
+          "days",
+          "suggestion"
+        ],
+        "title": "TripWeather",
+        "type": "object"
+      },
+      "WeatherRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "itinerary": {
+            "$ref": "#/components/schemas/Itinerary"
+          },
+          "start_date": {
+            "format": "date",
+            "title": "Start Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "itinerary",
+          "start_date"
+        ],
+        "title": "WeatherRequest",
+        "type": "object"
       }
     }
   },
@@ -850,6 +1015,68 @@
         "summary": "Stream",
         "tags": [
           "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/weather": {
+      "post": {
+        "description": "Weather per trip day (forecast when available, otherwise last year's same date), plus a\nrefine instruction when rain is forecast on days with outdoor stops.",
+        "operationId": "weather_api_itineraries_weather_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeatherRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TripWeather"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Weather",
+        "tags": [
+          "weather"
         ]
       }
     },

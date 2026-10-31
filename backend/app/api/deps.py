@@ -8,6 +8,7 @@ from app.geo.base import Geocoder
 from app.geo.factory import build_geocoder
 from app.llm.base import LLMProvider
 from app.llm.factory import build_provider
+from app.weather.open_meteo import OpenMeteoClient
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
@@ -48,3 +49,14 @@ def get_geocoder(request: Request, settings: SettingsDep) -> Geocoder:
 
 
 GeocoderDep = Annotated[Geocoder, Depends(get_geocoder)]
+
+
+def get_weather_client(request: Request) -> OpenMeteoClient:
+    client = getattr(request.app.state, "weather", None)
+    if client is None:
+        client = OpenMeteoClient()
+        request.app.state.weather = client
+    return client
+
+
+WeatherClientDep = Annotated[OpenMeteoClient, Depends(get_weather_client)]

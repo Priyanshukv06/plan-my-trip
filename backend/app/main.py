@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import itineraries, locate, trips
+from app.api import itineraries, locate, trips, weather
 from app.api.deps import OptionalDbDep, SettingsDep
 from app.api.errors import install_error_handlers
 from app.config import get_settings
@@ -29,6 +29,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     yield
     await wait_for_pending_writes()
     await app.state.geocoder.aclose()
+    if getattr(app.state, "weather", None) is not None:
+        await app.state.weather.aclose()
     if getattr(app.state, "db", None) is not None:
         await app.state.db.dispose()
 
@@ -42,6 +44,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="AI Trip Planner API", version="0.1.0", lifespan=lifespan)
     app.state.db = None
     app.state.geocoder = None
+    app.state.weather = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -62,6 +65,7 @@ def create_app() -> FastAPI:
 
     app.include_router(itineraries.router)
     app.include_router(locate.router)
+    app.include_router(weather.router)
     app.include_router(trips.router)
     return app
 

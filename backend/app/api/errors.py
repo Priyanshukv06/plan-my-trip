@@ -13,8 +13,11 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.api.deps import DatabaseUnavailableError
+from app.geo.base import GeocodeError
 from app.llm.base import LLMError, LLMErrorKind
 from app.services.itinerary_service import InvalidLLMResponseError
+from app.services.weather import DestinationNotFoundError
+from app.weather.open_meteo import WeatherError
 
 logger = logging.getLogger(__name__)
 
@@ -86,6 +89,23 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(NotFoundError)
     async def on_not_found(_: Request, exc: NotFoundError) -> JSONResponse:
         return error_json(404, ErrorBody(code=exc.code, message=exc.message))
+
+    @app.exception_handler(DestinationNotFoundError)
+    async def on_no_destination(_: Request, exc: DestinationNotFoundError) -> JSONResponse:
+        body = ErrorBody(code="destination_not_found", message="Couldn't find the destination.")
+        return error_json(404, body)
+
+    @app.exception_handler(WeatherError)
+    async def on_weather_error(_: Request, exc: WeatherError) -> JSONResponse:
+        logger.error("weather lookup failed: %s", exc)
+        body = ErrorBody(code="weather_unavailable", message="Weather data isn't available now.")
+        return error_json(502, body)
+
+    @app.exception_handler(GeocodeError)
+    async def on_geocode_error(_: Request, exc: GeocodeError) -> JSONResponse:
+        logger.error("geocoding failed: %s", exc)
+        body = ErrorBody(code="weather_unavailable", message="Weather data isn't available now.")
+        return error_json(502, body)
 
     @app.exception_handler(DatabaseUnavailableError)
     async def on_no_db(_: Request, exc: DatabaseUnavailableError) -> JSONResponse:
