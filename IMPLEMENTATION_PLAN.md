@@ -110,22 +110,22 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - **Backend packages:** fastapi, uvicorn[standard], pydantic, pydantic-settings, google-genai. Dev: pytest, pytest-asyncio, httpx2, ruff.
 - **Frontend packages:** react, react-dom. Dev: vite, @vitejs/plugin-react, typescript, @types/react(-dom), vitest, jsdom, @testing-library/react, /dom, /jest-dom.
 
-### P1: Schemas (`backend/app/schemas/`)
+### P1: Schemas (`backend/app/schemas/`) ✅
 - `TripRequest`: `description` 1–2000 chars, plus `preferences`: days 1–14 or null, travelers, budget, pace, interests (enums), optional start date.
 - Wire models: `ItineraryDraft`, `DayDraft`, `StopDraft` (with a category enum).
 - App models: `Itinerary`, `Day`, `Stop` (with ids; later `lat`/`lng` and weather).
 - Tests: valid/invalid cases, malformed extras dropped, limits enforced, and the generated JSON Schema contains every required field.
 
-### P2: Prompt builder (`app/llm/prompts.py`)
+### P2: Prompt builder (`app/llm/prompts.py`) ✅
 - Pure functions `build_generate_prompt(request) -> Prompt` and `build_refine_prompt(itinerary, instruction) -> Prompt`.
 - Keep a version tag on every prompt (`PROMPT_VERSION = "v1"`) for logging and evals.
 - Tests: each preference appears in the text; "exactly N days" appears only when days are set.
 
-### P3: LLM provider layer (`app/llm/`)
+### P3: LLM provider layer (`app/llm/`) ✅ code · ⏳ live smoke test (needs API key)
 - The `LLMProvider` protocol, `GeminiProvider` (google-genai async client, response schema from the wire model, timeout, error mapping, token usage from the response metadata), `FakeProvider`, and `get_provider()` chosen by `LLM_PROVIDER`.
 - `scripts/smoke_generate.py` makes **one real call** and validates the result. Phase done only when it passes.
 
-### P4: Generate endpoint
+### P4: Generate endpoint ✅
 - `POST /api/itineraries/generate`
 - Pydantic validates the body and returns 422 automatically; we wrap 422s in a consistent error shape `{error: {code, message}}`.
 - No key → 503 `llm_not_configured`.
@@ -133,12 +133,12 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - Invalid output → 502 `invalid_response`, with one automatic retry first, logged.
 - Tests use `FakeProvider` via a FastAPI dependency override.
 
-### P5: Frontend API client + request hook
+### P5: Frontend API client + request hook ✅
 - Generate types from `/openapi.json` (`npm run gen:api`).
 - `useTripPlanner` reducer: `idle | loading | streaming | success | error`, plus `isRefining` / `refineError`; the requestId + AbortController race guard; client timeout; error code → message map.
 - Fixes from the original: every new request resets `isRefining`; retry keeps the original request object.
 
-### P6: Minimal UI
+### P6: Minimal UI ✅
 - A plain form (description + preference inputs), days and stops list, and loading/error/empty states with retry.
 - Done when a real trip can be planned in the browser.
 
