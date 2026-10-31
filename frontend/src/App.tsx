@@ -1,13 +1,22 @@
+import { useCallback, useState } from "react";
 import { DayList, ItineraryView } from "./components/ItineraryView";
 import { RefineForm } from "./components/RefineForm";
 import { TripForm } from "./components/TripForm";
+import { TripMap } from "./components/TripMap";
 import { useTripPlanner } from "./hooks/useTripPlanner";
 
 /** Minimal, unstyled UI wired to the planner logic. */
 export default function App() {
   const planner = useTripPlanner();
+  const [selectedStopId, setSelectedStopId] = useState<string | null>(null);
   const busy = planner.status === "loading" || planner.status === "streaming";
   const showPartial = planner.partialDays.length > 0 && planner.status !== "success";
+
+  // Clicking a marker scrolls its stop into view in the list (and vice versa via the list button).
+  const selectFromMap = useCallback((stopId: string) => {
+    setSelectedStopId(stopId);
+    document.getElementById(`stop-${stopId}`)?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, []);
 
   return (
     <main>
@@ -53,6 +62,16 @@ export default function App() {
               key={planner.version}
               itinerary={planner.itinerary}
               editing={{ disabled: busy || planner.isRefining, onRemove: planner.removeStop, onMove: planner.moveStop }}
+              selection={{ selectedStopId, onSelect: setSelectedStopId }}
+              map={
+                <TripMap
+                  itinerary={planner.itinerary}
+                  area={planner.mapArea}
+                  status={planner.mapStatus}
+                  selectedStopId={selectedStopId}
+                  onSelectStop={selectFromMap}
+                />
+              }
             />
           </>
         )

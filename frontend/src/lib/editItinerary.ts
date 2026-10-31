@@ -33,3 +33,15 @@ export function withoutEmptyDays(itinerary: Itinerary): Itinerary {
     .map((day, index) => ({ ...day, day_number: index + 1 }));
   return { ...itinerary, days };
 }
+
+/** Attach map coordinates to one stop (found by id, in any day). */
+export function setStopPoint(itinerary: Itinerary, stopId: string, point: { lat: number; lng: number }): Itinerary {
+  return {
+    ...itinerary,
+    days: itinerary.days.map((day) =>
+      day.stops.some((s) => s.id === stopId)
+        ? { ...day, stops: day.stops.map((s) => (s.id === stopId ? { ...s, lat: point.lat, lng: point.lng } : s)) }
+        : day,
+    ),
+  };
+}

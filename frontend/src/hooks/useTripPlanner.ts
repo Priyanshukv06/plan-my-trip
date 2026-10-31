@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { ApiError, Day, Itinerary, TripRequest } from "../api/client";
 import { refineItinerary, streamItinerary, type StreamUpdate } from "../api/itineraries";
-import { moveStop, removeStop, withoutEmptyDays } from "../lib/editItinerary";
+import { locateStops, type DestinationArea, type LatLng } from "../api/locate";
+import { moveStop, removeStop, setStopPoint, withoutEmptyDays } from "../lib/editItinerary";
 
 export type PlannerStatus = "idle" | "loading" | "streaming" | "success" | "error";
+export type MapStatus = "idle" | "locating" | "ready";
 
 export interface PlannerState {
   /** loading = waiting for the AI to start; streaming = days are arriving. */
@@ -20,6 +22,9 @@ export interface PlannerState {
   isRefining: boolean;
   /** A failed refinement never replaces the plan; its error is shown next to the refine form. */
   refineError: ApiError | null;
+  /** Map data: the destination's area and progress of locating the stops. */
+  mapArea: DestinationArea | null;
+  mapStatus: MapStatus;
 }
 
 type Action =
@@ -30,7 +35,11 @@ type Action =
   | { type: "refine-start" }
   | { type: "refine-success"; itinerary: Itinerary }
   | { type: "refine-failure"; error: ApiError }
-  | { type: "edit"; itinerary: Itinerary };
+  | { type: "edit"; itinerary: Itinerary }
+  | { type: "locate-start" }
+  | { type: "locate-area"; area: DestinationArea | null }
+  | { type: "locate-point"; stopId: string; point: LatLng | null }
+  | { type: "locate-end" };
 
 export const initialPlannerState: PlannerState = {
   status: "idle",
@@ -41,6 +50,8 @@ export const initialPlannerState: PlannerState = {
   version: 0,
   isRefining: false,
   refineError: null,
+  mapArea: null,
+  mapStatus: "idle",
 };
 
 export function plannerReducer(state: PlannerState, action: Action): PlannerState {
@@ -71,6 +82,8 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
         partialDays: [],
         error: null,
         version: state.version + 1,
+        mapArea: null,
+        mapStatus: "idle",
       };
     case "failure":
       // partialDays are kept so the user still sees what arrived before the failure.
@@ -83,6 +96,15 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
       return { ...state, isRefining: false, refineError: action.error };
     case "edit":
       return { ...state, itinerary: action.itinerary };
+    case "locate-start":
+      return { ...state, mapStatus: "locating" };
+    case "locate-area":
+      return { ...state, mapArea: action.area ?? state.mapArea };
+    case "locate-point":
+      if (!state.itinerary || !action.point) return state;
+      return { ...state, itinerary: setStopPoint(state.itinerary, action.stopId, action.point) };
+    case "locate-end":
+      return { ...state, mapStatus: "ready" };
   }
 }
 
@@ -91,6 +113,8 @@ export function useTripPlanner() {
   // Only the newest request (generate or refine) may update state; older ones are aborted.
   const latestId = useRef(0);
   const controllerRef = useRef<AbortController | null>(null);
+  // Locating runs separately: it must not be aborted by stop edits, only by a newer itinerary.
+  const locateRef = useRef<AbortController | null>(null);
 
   const begin = useCallback(() => {
     controllerRef.current?.abort();
@@ -100,17 +124,39 @@ export function useTripPlanner() {
     return { signal: controller.signal, isCurrent: () => id === latestId.current };
   }, []);
 
+  /** Look up map coordinates for a freshly delivered itinerary (cached lookups are instant). */
+  const locate = useCallback((itinerary: Itinerary) => {
+    locateRef.current?.abort();
+    const controller = new AbortController();
+    locateRef.current = controller;
+    const isCurrent = () => locateRef.current === controller && !controller.signal.aborted;
+    dispatch({ type: "locate-start" });
+    void locateStops(itinerary, controller.signal, (update) => {
+      if (!isCurrent()) return;
+      if (update.type === "area") dispatch({ type: "locate-area", area: update.area });
+      else if (update.type === "point") dispatch({ type: "locate-point", stopId: update.stopId, point: update.point });
+    }).then(() => {
+      if (isCurrent()) dispatch({ type: "locate-end" });
+    });
+  }, []);
+
   const generate = useCallback(
     async (request: TripRequest) => {
       const { signal, isCurrent } = begin();
+      locateRef.current?.abort();
       dispatch({ type: "start", request });
       const result = await streamItinerary(request, signal, (update) => {
         if (isCurrent()) dispatch({ type: "stream", update });
       });
       if (!isCurrent()) return; // stale: a newer request has started
-      dispatch(result.ok ? { type: "success", itinerary: result.data } : { type: "failure", error: result.error });
+      if (result.ok) {
+        dispatch({ type: "success", itinerary: result.data });
+        locate(result.data);
+      } else {
+        dispatch({ type: "failure", error: result.error });
+      }
     },
-    [begin],
+    [begin, locate],
   );
 
   const retry = useCallback(() => {
@@ -128,11 +174,14 @@ export function useTripPlanner() {
       dispatch({ type: "refine-start" });
       const result = await refineItinerary(current, instruction, signal);
       if (!isCurrent()) return;
-      dispatch(
-        result.ok ? { type: "refine-success", itinerary: result.data } : { type: "refine-failure", error: result.error },
-      );
+      if (result.ok) {
+        dispatch({ type: "refine-success", itinerary: result.data });
+        locate(result.data);
+      } else {
+        dispatch({ type: "refine-failure", error: result.error });
+      }
     },
-    [begin, state.itinerary, state.status],
+    [begin, locate, state.itinerary, state.status],
   );
 
   const edit = useCallback(
@@ -151,7 +200,13 @@ export function useTripPlanner() {
     [edit],
   );
 
-  useEffect(() => () => controllerRef.current?.abort(), []);
+  useEffect(
+    () => () => {
+      controllerRef.current?.abort();
+      locateRef.current?.abort();
+    },
+    [],
+  );
 
   return { ...state, generate, retry, refine, removeStop: removeStopById, moveStop: moveStopById };
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Day, Itinerary } from "../api/client";
 
 export interface StopEditing {
@@ -7,7 +8,18 @@ export interface StopEditing {
 }
 
 /** Plain rendering of an itinerary, with optional stop editing controls. */
-export function ItineraryView({ itinerary, editing }: { itinerary: Itinerary; editing?: StopEditing }) {
+export function ItineraryView({
+  itinerary,
+  editing,
+  selection,
+  map,
+}: {
+  itinerary: Itinerary;
+  editing?: StopEditing;
+  selection?: StopSelection;
+  /** Rendered between the overview and the day list (the trip map). */
+  map?: ReactNode;
+}) {
   const { budget } = itinerary;
   return (
     <article aria-label="Itinerary">
@@ -18,7 +30,8 @@ export function ItineraryView({ itinerary, editing }: { itinerary: Itinerary; ed
       </p>
       {itinerary.summary && <p>{itinerary.summary}</p>}
 
-      <DayList days={itinerary.days} editing={editing} />
+      {map}
+      <DayList days={itinerary.days} editing={editing} selection={selection} />
 
       {budget && (
         <section aria-label="Budget">
@@ -39,7 +52,20 @@ export function ItineraryView({ itinerary, editing }: { itinerary: Itinerary; ed
   );
 }
 
-export function DayList({ days, editing }: { days: Day[]; editing?: StopEditing }) {
+export interface StopSelection {
+  selectedStopId: string | null;
+  onSelect: (stopId: string) => void;
+}
+
+export function DayList({
+  days,
+  editing,
+  selection,
+}: {
+  days: Day[];
+  editing?: StopEditing;
+  selection?: StopSelection;
+}) {
   return (
     <>
       {days.map((day) => (
@@ -52,12 +78,22 @@ export function DayList({ days, editing }: { days: Day[]; editing?: StopEditing 
           {day.stops.length === 0 && <p>No stops left on this day.</p>}
           <ol>
             {day.stops.map((stop, index) => (
-              <li key={stop.id}>
+              <li
+                key={stop.id}
+                id={`stop-${stop.id}`}
+                aria-current={selection?.selectedStopId === stop.id ? "true" : undefined}
+                style={selection?.selectedStopId === stop.id ? { outline: "2px solid currentColor" } : undefined}
+              >
                 <strong>
                   {stop.time && `${stop.time} · `}
                   {stop.title}
                 </strong>{" "}
                 <small>[{stop.category}]</small>
+                {selection && stop.lat != null && stop.lng != null && (
+                  <button type="button" aria-label={`Show ${stop.title} on map`} onClick={() => selection.onSelect(stop.id)}>
+                    Show on map
+                  </button>
+                )}
                 {stop.location && <div>{stop.location}</div>}
                 {stop.description && <div>{stop.description}</div>}
                 {stop.price && <div>Price: {stop.price}</div>}

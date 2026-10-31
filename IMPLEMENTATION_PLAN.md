@@ -163,7 +163,7 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - Endpoints: `POST /api/trips` (save), `GET /api/trips/{share_slug}`.
 - Tests against a test database or a Neon branch.
 
-### P10: Geocoding + map
+### P10: Geocoding + map ✅ (public OSM tiles + Nominatim are fine for a demo; switch to a keyed tile/geocoding provider if traffic grows)
 - Server-side geocoding of every stop (cached, rate-limited to 1/s for Nominatim).
 - `lat`/`lng` added to the app model.
 - Frontend `TripMap` component: markers per day, a route line, and list ↔ map highlighting.

@@ -1,12 +1,16 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
-import { jsonResponse, makeItinerary, sseResponse, streamFor } from "../test/fixtures";
+import { jsonResponse, makeItinerary, routeFetch, sseResponse, streamFor } from "../test/fixtures";
 import { initialPlannerState, plannerReducer, useTripPlanner } from "./useTripPlanner";
 
 afterEach(() => vi.unstubAllGlobals());
 
+const STREAM = "/api/itineraries/stream";
+const REFINE = "/api/itineraries/refine";
+const LOCATE = "/api/itineraries/locate";
+
 test("success keeps the request and bumps the version", async () => {
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(streamFor(makeItinerary())));
+  routeFetch({ [STREAM]: [() => streamFor(makeItinerary())] });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "Kyoto" }));
@@ -32,8 +36,9 @@ test("reducer: days accumulate while streaming and a retry clears them", () => {
 
 test("a failed stream keeps the days that already arrived", async () => {
   const day = makeItinerary().days[0]!;
-  const response = sseResponse([["start", {}], ["day", day], ["error", { error: { code: "upstream_error", message: "x" } }]]);
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+  routeFetch({
+    [STREAM]: [sseResponse([["start", {}], ["day", day], ["error", { error: { code: "upstream_error", message: "x" } }]])],
+  });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "Kyoto" }));
@@ -44,7 +49,7 @@ test("a failed stream keeps the days that already arrived", async () => {
 
 test("a stale response never overwrites a newer one", async () => {
   const pending: Array<(r: Response) => void> = [];
-  vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((resolve) => pending.push(resolve))));
+  routeFetch({ [STREAM]: [() => new Promise<Response>((resolve) => pending.push(resolve))] });
   const { result } = renderHook(() => useTripPlanner());
 
   act(() => void result.current.generate({ description: "first" }));
@@ -58,12 +63,13 @@ test("a stale response never overwrites a newer one", async () => {
 });
 
 test("a failure keeps the previous itinerary and retry resends the same request", async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValueOnce(streamFor(makeItinerary("Old plan")))
-    .mockResolvedValueOnce(jsonResponse({ error: { code: "upstream_error", message: "x" } }, 502))
-    .mockResolvedValueOnce(streamFor(makeItinerary("New plan")));
-  vi.stubGlobal("fetch", fetchMock);
+  const { calls } = routeFetch({
+    [STREAM]: [
+      () => streamFor(makeItinerary("Old plan")),
+      () => jsonResponse({ error: { code: "upstream_error", message: "x" } }, 502),
+      () => streamFor(makeItinerary("New plan")),
+    ],
+  });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "a" }));
@@ -73,23 +79,20 @@ test("a failure keeps the previous itinerary and retry resends the same request"
 
   await act(async () => result.current.retry());
   await waitFor(() => expect(result.current.itinerary?.title).toBe("New plan"));
-  expect(JSON.parse(fetchMock.mock.calls[2]![1].body)).toEqual({ description: "b", preferences: { days: 2 } });
+  expect(calls(STREAM)[2]).toEqual({ description: "b", preferences: { days: 2 } });
 });
 
 test("refine sends the edited plan and replaces it on success", async () => {
-  const fetchMock = vi
-    .fn()
-    .mockResolvedValueOnce(streamFor(makeItinerary("Original")))
-    .mockResolvedValueOnce(jsonResponse(makeItinerary("Refined")));
-  vi.stubGlobal("fetch", fetchMock);
+  const { calls } = routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary("Original"))],
+    [REFINE]: [() => jsonResponse(makeItinerary("Refined"))],
+  });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "Kyoto" }));
-  act(() => result.current.moveStop("d1", "d1-s1", 1)); // no-op (single stop), still an edit path
   await act(() => result.current.refine("Make it relaxed"));
 
-  expect(fetchMock.mock.calls[1]![0]).toBe("/api/itineraries/refine");
-  const body = JSON.parse(fetchMock.mock.calls[1]![1].body);
+  const [body] = calls(REFINE);
   expect(body.instruction).toBe("Make it relaxed");
   expect(body.itinerary.title).toBe("Original");
   expect(result.current.itinerary?.title).toBe("Refined");
@@ -98,13 +101,10 @@ test("refine sends the edited plan and replaces it on success", async () => {
 });
 
 test("a failed refine keeps the current plan and reports the error separately", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi
-      .fn()
-      .mockResolvedValueOnce(streamFor(makeItinerary("Original")))
-      .mockResolvedValueOnce(jsonResponse({ error: { code: "invalid_response", message: "x" } }, 502)),
-  );
+  routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary("Original"))],
+    [REFINE]: [() => jsonResponse({ error: { code: "invalid_response", message: "x" } }, 502)],
+  });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "Kyoto" }));
@@ -122,14 +122,49 @@ test("a new plan during a refinement resets the refining flag", () => {
   expect(state.isRefining).toBe(false);
 });
 
-test("removing a stop updates the plan without a request", async () => {
-  const fetchMock = vi.fn().mockResolvedValueOnce(streamFor(makeItinerary()));
-  vi.stubGlobal("fetch", fetchMock);
+test("removing a stop updates the plan without an AI request", async () => {
+  const { calls } = routeFetch({ [STREAM]: [() => streamFor(makeItinerary())] });
   const { result } = renderHook(() => useTripPlanner());
 
   await act(() => result.current.generate({ description: "Kyoto" }));
   act(() => result.current.removeStop("d1", "d1-s1"));
 
   expect(result.current.itinerary?.days[0]?.stops).toEqual([]);
-  expect(fetchMock).toHaveBeenCalledTimes(1);
+  expect(calls(STREAM)).toHaveLength(1);
+});
+
+test("a new plan is located automatically and coordinates are merged into its stops", async () => {
+  const area = { lat: 35, lng: 135.7, south: 34.9, west: 135.6, north: 35.1, east: 135.9 };
+  const { calls } = routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary())],
+    [LOCATE]: [
+      () =>
+        sseResponse([
+          ["area", area],
+          ["point", { stop_id: "d1-s1", lat: 34.96, lng: 135.77 }],
+          ["done", { found: 1, missing: 0 }],
+        ]),
+    ],
+  });
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  await waitFor(() => expect(result.current.mapStatus).toBe("ready"));
+
+  expect(calls(LOCATE)[0].itinerary.destination).toBe("Kyoto, Japan");
+  expect(result.current.mapArea).toEqual(area);
+  expect(result.current.itinerary?.days[0]?.stops[0]).toMatchObject({ lat: 34.96, lng: 135.77 });
+});
+
+test("a map failure never affects the plan", async () => {
+  routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary())],
+    [LOCATE]: [() => jsonResponse({ error: { code: "internal_error", message: "x" } }, 500)],
+  });
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  await waitFor(() => expect(result.current.mapStatus).toBe("ready"));
+  expect(result.current.status).toBe("success");
+  expect(result.current.error).toBeNull();
 });
