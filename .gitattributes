@@ -1,0 +1,4 @@
+# Store text files with LF line endings in git (deploy target is Linux).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
