@@ -101,7 +101,9 @@ def test_missing_api_key_is_503() -> None:
 def test_configured_key_builds_gemini_provider() -> None:
     from app.llm.factory import build_provider
 
-    settings = Settings(_env_file=None, gemini_api_key=SecretStr("k"), gemini_model="m")
+    settings = Settings(
+        _env_file=None, gemini_api_key=SecretStr("k"), gemini_model="m", gemini_fallback_models=""
+    )
     provider = build_provider(settings)
     assert (provider.name, provider.model) == ("gemini", "m")
 

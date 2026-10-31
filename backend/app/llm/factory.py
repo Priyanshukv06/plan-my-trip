@@ -4,6 +4,7 @@ from functools import cache
 
 from app.config import Settings
 from app.llm.base import LLMError, LLMErrorKind, LLMProvider
+from app.llm.fallback import FallbackProvider
 from app.llm.gemini import GeminiProvider
 
 
@@ -19,10 +20,11 @@ def build_provider(settings: Settings) -> LLMProvider:
     if settings.llm_provider == "gemini":
         if not settings.llm_configured or settings.gemini_api_key is None:
             raise LLMError(LLMErrorKind.NOT_CONFIGURED, "GEMINI_API_KEY is not set")
-        return _gemini(
-            settings.gemini_api_key.get_secret_value(),
-            settings.gemini_model,
-            settings.llm_timeout_seconds,
-            settings.llm_max_output_tokens,
-        )
+        key = settings.gemini_api_key.get_secret_value()
+        models = list(dict.fromkeys([settings.gemini_model, *settings.gemini_fallback_model_list]))
+        providers: list[LLMProvider] = [
+            _gemini(key, model, settings.llm_timeout_seconds, settings.llm_max_output_tokens)
+            for model in models
+        ]
+        return providers[0] if len(providers) == 1 else FallbackProvider(providers)
     raise LLMError(LLMErrorKind.NOT_CONFIGURED, f"unknown LLM_PROVIDER {settings.llm_provider!r}")

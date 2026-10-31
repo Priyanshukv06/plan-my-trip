@@ -1,11 +1,12 @@
 """Turns a trip request into a validated itinerary via any LLM provider."""
 
+import asyncio
 import logging
 from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from app.llm.base import LLMProvider, LLMResult
+from app.llm.base import LLMError, LLMErrorKind, LLMProvider, LLMResult
 from app.llm.prompts import Prompt, build_generate_prompt, build_refine_prompt
 from app.schemas.itinerary import (
     Itinerary,
@@ -20,6 +21,9 @@ logger = logging.getLogger(__name__)
 # Structured output makes invalid answers rare but not impossible (e.g. an answer cut off by
 # the token limit). One retry fixes most of those; more would mostly waste money.
 MAX_ATTEMPTS = 2
+# Hard cap for one API request across all attempts and fallbacks. Kept below the
+# frontend's 90 s timeout so the user always gets a real error code, not a client timeout.
+REQUEST_BUDGET_SECONDS = 85.0
 
 
 class InvalidLLMResponseError(Exception):
@@ -38,7 +42,19 @@ class GenerationOutcome:
     prompt_version: str
 
 
-async def _run(provider: LLMProvider, prompt: Prompt, task: str) -> GenerationOutcome:
+async def _run(
+    provider: LLMProvider, prompt: Prompt, task: str, budget: float = REQUEST_BUDGET_SECONDS
+) -> GenerationOutcome:
+    try:
+        async with asyncio.timeout(budget):
+            return await _attempts(provider, prompt, task)
+    except TimeoutError as exc:
+        raise LLMError(
+            LLMErrorKind.TIMEOUT, f"{task}: request budget of {budget}s used up"
+        ) from exc
+
+
+async def _attempts(provider: LLMProvider, prompt: Prompt, task: str) -> GenerationOutcome:
     last_error = ""
     for attempt in range(1, MAX_ATTEMPTS + 1):
         # LLMError (network, quota, auth...) propagates immediately: retrying won't help

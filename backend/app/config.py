@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     gemini_api_key: SecretStr | None = None
     # Model names get retired; keep this in .env, never hard-coded in logic.
     gemini_model: str = "gemini-flash-latest"
-    llm_timeout_seconds: float = 60.0
+    # Tried in order when the main model is overloaded, slow, or rate limited. Empty = off.
+    gemini_fallback_models: str = "gemini-flash-lite-latest"
+    # Per model attempt. The whole request is also capped (see itinerary_service).
+    llm_timeout_seconds: float = 40.0
     # Upper bound on answer size (cost control). Long trips need roughly 1k tokens per day.
     llm_max_output_tokens: int = 16384
 
@@ -33,6 +36,10 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
+
+    @property
+    def gemini_fallback_model_list(self) -> list[str]:
+        return [m.strip() for m in self.gemini_fallback_models.split(",") if m.strip()]
 
     @property
     def llm_configured(self) -> bool:
