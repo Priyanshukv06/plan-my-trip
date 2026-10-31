@@ -1,7 +1,13 @@
 import type { Day, Itinerary } from "../api/client";
 
-/** Plain read-only rendering of an itinerary. */
-export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
+export interface StopEditing {
+  disabled: boolean;
+  onRemove: (dayId: string, stopId: string) => void;
+  onMove: (dayId: string, stopId: string, direction: -1 | 1) => void;
+}
+
+/** Plain rendering of an itinerary, with optional stop editing controls. */
+export function ItineraryView({ itinerary, editing }: { itinerary: Itinerary; editing?: StopEditing }) {
   const { budget } = itinerary;
   return (
     <article aria-label="Itinerary">
@@ -12,7 +18,7 @@ export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
       </p>
       {itinerary.summary && <p>{itinerary.summary}</p>}
 
-      <DayList days={itinerary.days} />
+      <DayList days={itinerary.days} editing={editing} />
 
       {budget && (
         <section aria-label="Budget">
@@ -33,7 +39,7 @@ export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
   );
 }
 
-export function DayList({ days }: { days: Day[] }) {
+export function DayList({ days, editing }: { days: Day[]; editing?: StopEditing }) {
   return (
     <>
       {days.map((day) => (
@@ -43,8 +49,9 @@ export function DayList({ days }: { days: Day[] }) {
             {day.title && `: ${day.title}`}
           </h3>
           {day.summary && <p>{day.summary}</p>}
+          {day.stops.length === 0 && <p>No stops left on this day.</p>}
           <ol>
-            {day.stops.map((stop) => (
+            {day.stops.map((stop, index) => (
               <li key={stop.id}>
                 <strong>
                   {stop.time && `${stop.time} · `}
@@ -55,6 +62,34 @@ export function DayList({ days }: { days: Day[] }) {
                 {stop.description && <div>{stop.description}</div>}
                 {stop.price && <div>Price: {stop.price}</div>}
                 {stop.tip && <div>Tip: {stop.tip}</div>}
+                {editing && (
+                  <div>
+                    <button
+                      type="button"
+                      aria-label={`Move ${stop.title} up`}
+                      disabled={editing.disabled || index === 0}
+                      onClick={() => editing.onMove(day.id, stop.id, -1)}
+                    >
+                      Up
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Move ${stop.title} down`}
+                      disabled={editing.disabled || index === day.stops.length - 1}
+                      onClick={() => editing.onMove(day.id, stop.id, 1)}
+                    >
+                      Down
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`Remove ${stop.title}`}
+                      disabled={editing.disabled}
+                      onClick={() => editing.onRemove(day.id, stop.id)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ol>

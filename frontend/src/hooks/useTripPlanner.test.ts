@@ -75,3 +75,61 @@ test("a failure keeps the previous itinerary and retry resends the same request"
   await waitFor(() => expect(result.current.itinerary?.title).toBe("New plan"));
   expect(JSON.parse(fetchMock.mock.calls[2]![1].body)).toEqual({ description: "b", preferences: { days: 2 } });
 });
+
+test("refine sends the edited plan and replaces it on success", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(streamFor(makeItinerary("Original")))
+    .mockResolvedValueOnce(jsonResponse(makeItinerary("Refined")));
+  vi.stubGlobal("fetch", fetchMock);
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  act(() => result.current.moveStop("d1", "d1-s1", 1)); // no-op (single stop), still an edit path
+  await act(() => result.current.refine("Make it relaxed"));
+
+  expect(fetchMock.mock.calls[1]![0]).toBe("/api/itineraries/refine");
+  const body = JSON.parse(fetchMock.mock.calls[1]![1].body);
+  expect(body.instruction).toBe("Make it relaxed");
+  expect(body.itinerary.title).toBe("Original");
+  expect(result.current.itinerary?.title).toBe("Refined");
+  expect(result.current.version).toBe(2);
+  expect(result.current.isRefining).toBe(false);
+});
+
+test("a failed refine keeps the current plan and reports the error separately", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValueOnce(streamFor(makeItinerary("Original")))
+      .mockResolvedValueOnce(jsonResponse({ error: { code: "invalid_response", message: "x" } }, 502)),
+  );
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  await act(() => result.current.refine("Something"));
+
+  expect(result.current.itinerary?.title).toBe("Original");
+  expect(result.current.status).toBe("success");
+  expect(result.current.refineError?.code).toBe("invalid_response");
+});
+
+test("a new plan during a refinement resets the refining flag", () => {
+  let state = plannerReducer(initialPlannerState, { type: "refine-start" });
+  expect(state.isRefining).toBe(true);
+  state = plannerReducer(state, { type: "start", request: { description: "new" } });
+  expect(state.isRefining).toBe(false);
+});
+
+test("removing a stop updates the plan without a request", async () => {
+  const fetchMock = vi.fn().mockResolvedValueOnce(streamFor(makeItinerary()));
+  vi.stubGlobal("fetch", fetchMock);
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  act(() => result.current.removeStop("d1", "d1-s1"));
+
+  expect(result.current.itinerary?.days[0]?.stops).toEqual([]);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+});

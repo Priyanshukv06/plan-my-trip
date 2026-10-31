@@ -65,3 +65,32 @@ test("errors before streaming starts show the server's code", async () => {
   await user.click(screen.getByRole("button", { name: "Plan my trip" }));
   expect(await screen.findByText("The AI took too long to answer. Try again.")).toBeInTheDocument();
 });
+
+test("a stop can be removed and the edited plan is refined", async () => {
+  const plan = makeItinerary();
+  const first = plan.days[0]!.stops[0]!;
+  plan.days[0]!.stops.push({ ...first, id: "d1-s2", title: "Nishiki Market", category: "food" });
+  const fetchMock = vi
+    .fn()
+    .mockResolvedValueOnce(streamFor(plan))
+    .mockResolvedValueOnce(jsonResponse(makeItinerary("Relaxed Kyoto")));
+  vi.stubGlobal("fetch", fetchMock);
+  const user = userEvent.setup();
+  render(<App />);
+
+  await user.type(screen.getByLabelText("Describe your trip"), "Kyoto");
+  await user.click(screen.getByRole("button", { name: "Plan my trip" }));
+  await screen.findByRole("heading", { name: "Kyoto Food & Temples" });
+
+  await user.click(screen.getByRole("button", { name: "Remove Fushimi Inari Shrine" }));
+  expect(screen.queryByText(/Fushimi Inari Shrine/)).not.toBeInTheDocument();
+
+  await user.click(screen.getByRole("button", { name: "Add more local food spots" }));
+  await user.click(screen.getByRole("button", { name: "Update plan" }));
+
+  expect(await screen.findByRole("heading", { name: "Relaxed Kyoto" })).toBeInTheDocument();
+  const body = JSON.parse(fetchMock.mock.calls[1]![1].body);
+  expect(body.instruction).toBe("Add more local food spots");
+  // The server receives the plan as the user left it, with the removed stop gone.
+  expect(body.itinerary.days[0].stops.map((s: { title: string }) => s.title)).toEqual(["Nishiki Market"]);
+});

@@ -1,4 +1,5 @@
 import { DayList, ItineraryView } from "./components/ItineraryView";
+import { RefineForm } from "./components/RefineForm";
 import { TripForm } from "./components/TripForm";
 import { useTripPlanner } from "./hooks/useTripPlanner";
 
@@ -11,7 +12,7 @@ export default function App() {
   return (
     <main>
       <h1>AI Trip Planner</h1>
-      <TripForm disabled={busy} onSubmit={(request) => void planner.generate(request)} />
+      <TripForm disabled={busy || planner.isRefining} onSubmit={(request) => void planner.generate(request)} />
 
       <div aria-live="polite">
         {planner.status === "loading" && <p role="status">Asking the AI…</p>}
@@ -20,6 +21,7 @@ export default function App() {
             Planning… {planner.partialDays.length} {planner.partialDays.length === 1 ? "day" : "days"} ready
           </p>
         )}
+        {planner.isRefining && <p role="status">Updating your plan…</p>}
       </div>
 
       {planner.status === "error" && planner.error && (
@@ -44,7 +46,16 @@ export default function App() {
           <DayList days={planner.partialDays} />
         </section>
       ) : (
-        planner.itinerary && <ItineraryView key={planner.version} itinerary={planner.itinerary} />
+        planner.itinerary && (
+          <>
+            <RefineForm busy={busy || planner.isRefining} error={planner.refineError} onSubmit={planner.refine} />
+            <ItineraryView
+              key={planner.version}
+              itinerary={planner.itinerary}
+              editing={{ disabled: busy || planner.isRefining, onRemove: planner.removeStop, onMove: planner.moveStop }}
+            />
+          </>
+        )
       )}
     </main>
   );
