@@ -46,6 +46,9 @@ EventKind = Literal["start", "day", "retry", "done", "error"]
 class StreamEvent:
     kind: EventKind
     data: Day | Itinerary | Exception | None = None
+    # Set on `done` only: which model answered, token usage, and how many attempts it took.
+    result: LLMResult | None = None
+    attempts: int = 0
 
 
 def _preview_day(raw: str, day_number: int) -> Day | None:
@@ -119,7 +122,7 @@ async def stream_itinerary(
                 result.usage.input_tokens,
                 result.usage.output_tokens,
             )
-            yield StreamEvent("done", itinerary)
+            yield StreamEvent("done", itinerary, result=result, attempts=attempt)
             return
         yield StreamEvent("error", InvalidLLMResponseError(MAX_ATTEMPTS, last_error))
     except LLMError as exc:

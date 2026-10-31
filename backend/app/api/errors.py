@@ -12,6 +12,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
+from app.api.deps import DatabaseUnavailableError
 from app.llm.base import LLMError, LLMErrorKind
 from app.services.itinerary_service import InvalidLLMResponseError
 
@@ -75,7 +76,22 @@ def error_json(status: int, body: ErrorBody) -> JSONResponse:
     )
 
 
+class NotFoundError(Exception):
+    def __init__(self, code: str, message: str) -> None:
+        super().__init__(message)
+        self.code, self.message = code, message
+
+
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(NotFoundError)
+    async def on_not_found(_: Request, exc: NotFoundError) -> JSONResponse:
+        return error_json(404, ErrorBody(code=exc.code, message=exc.message))
+
+    @app.exception_handler(DatabaseUnavailableError)
+    async def on_no_db(_: Request, exc: DatabaseUnavailableError) -> JSONResponse:
+        body = ErrorBody(code="storage_unavailable", message="Saving trips isn't available.")
+        return error_json(503, body)
+
     @app.exception_handler(RequestValidationError)
     async def on_validation_error(_: Request, exc: RequestValidationError) -> JSONResponse:
         fields = [

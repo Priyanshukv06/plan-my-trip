@@ -7,7 +7,8 @@ Describe a trip in plain words and get a structured, day-by-day itinerary genera
 ## Stack
 - **Backend:** Python 3.13, FastAPI, Pydantic v2, Google Gen AI SDK (behind a provider interface)
 - **Frontend:** React, TypeScript, Vite
-- **Planned:** Postgres (Neon), Leaflet map, Open-Meteo weather, AWS EC2 deploy
+- **Database:** Postgres (Neon, pooled), SQLAlchemy 2 async + asyncpg, Alembic migrations
+- **Planned:** Leaflet map, Open-Meteo weather, AWS EC2 deploy
 
 ## Local setup
 
@@ -18,7 +19,8 @@ conda create -n trip-planner python=3.13 pip -y
 conda activate trip-planner
 cd backend; pip install -e ".[dev]"; cd ..
 cd frontend; npm install; cd ..
-Copy-Item .env.example .env   # then set GEMINI_API_KEY
+Copy-Item .env.example .env   # then set GEMINI_API_KEY (and DATABASE_URL, optional)
+cd backend; alembic upgrade head; cd ..   # creates the tables, only if DATABASE_URL is set
 ```
 
 Run (two terminals):

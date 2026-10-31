@@ -15,7 +15,12 @@ def test_health_reports_ok_without_key() -> None:
     client = make_client(Settings(_env_file=None, gemini_api_key=None))
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "llm_provider": "gemini", "llm_configured": False}
+    assert response.json() == {
+        "status": "ok",
+        "llm_provider": "gemini",
+        "llm_configured": False,
+        "storage_configured": False,
+    }
 
 
 def test_health_reports_configured_but_never_leaks_key() -> None:

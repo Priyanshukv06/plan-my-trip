@@ -33,6 +33,10 @@ class Settings(BaseSettings):
     # Upper bound on answer size (cost control). Long trips need roughly 1k tokens per day.
     llm_max_output_tokens: int = 16384
 
+    # Postgres connection string (Neon pooled endpoint). Optional: without it the planner still
+    # works, but saving/sharing trips is unavailable and LLM calls aren't logged.
+    database_url: SecretStr | None = None
+
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = "http://localhost:5173"
 
