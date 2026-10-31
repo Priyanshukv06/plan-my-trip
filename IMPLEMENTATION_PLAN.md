@@ -121,7 +121,7 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - Keep a version tag on every prompt (`PROMPT_VERSION = "v1"`) for logging and evals.
 - Tests: each preference appears in the text; "exactly N days" appears only when days are set.
 
-### P3: LLM provider layer (`app/llm/`) ✅ code · ⏳ live smoke test (needs API key)
+### P3: LLM provider layer (`app/llm/`) ✅ (live smoke test passed; model fallback added after live overload)
 - The `LLMProvider` protocol, `GeminiProvider` (google-genai async client, response schema from the wire model, timeout, error mapping, token usage from the response metadata), `FakeProvider`, and `get_provider()` chosen by `LLM_PROVIDER`.
 - `scripts/smoke_generate.py` makes **one real call** and validates the result. Phase done only when it passes.
 
