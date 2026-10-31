@@ -1,0 +1,628 @@
+{
+  "created_at": "2026-10-31T19:01:28+00:00",
+  "model": "gemini-flash-lite-latest",
+  "prompt_version": "v1",
+  "options": {
+    "geo": true,
+    "refine": true
+  },
+  "summary": {
+    "cases": 20,
+    "valid_share": 1.0,
+    "first_try_share": 1.0,
+    "days_match_share": 1,
+    "pace_ok_share": 1,
+    "budget_share": 1,
+    "median_latency_ms": 6064.0,
+    "avg_output_tokens": 2094.45,
+    "located_share": 0.887,
+    "avg_day_km": 8.2,
+    "long_leg_days_per_trip": 0.2,
+    "refine_kept_share": 1.0
+  },
+  "results": [
+    {
+      "id": "kyoto-food",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 7158,
+      "input_tokens": 431,
+      "output_tokens": 2073,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 6,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 1.0,
+      "avg_day_km": 7.8,
+      "max_leg_km": 8.1,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "lisbon-weekend",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 3667,
+      "input_tokens": 424,
+      "output_tokens": 1066,
+      "days_requested": 2,
+      "days_returned": 2,
+      "days_match": true,
+      "stops_per_day": [
+        3,
+        3
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 6,
+      "tips": 4,
+      "distinct_categories": 3,
+      "located_share": 1.0,
+      "avg_day_km": 1.9,
+      "max_leg_km": 1.3,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "rome-history",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 7836,
+      "input_tokens": 435,
+      "output_tokens": 2691,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5,
+        6,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 4,
+      "located_share": 0.952,
+      "avg_day_km": 4.8,
+      "max_leg_km": 5.0,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "bali-beaches",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6458,
+      "input_tokens": 442,
+      "output_tokens": 2230,
+      "days_requested": 5,
+      "days_returned": 5,
+      "days_match": true,
+      "stops_per_day": [
+        3,
+        3,
+        3,
+        3,
+        3
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 7,
+      "located_share": 1.0,
+      "avg_day_km": 6.8,
+      "max_leg_km": 13.2,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "tokyo-family",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6115,
+      "input_tokens": 433,
+      "output_tokens": 2243,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 0.812,
+      "avg_day_km": 5.1,
+      "max_leg_km": 7.5,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "nyc-budget",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 5396,
+      "input_tokens": 422,
+      "output_tokens": 1715,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 1.0,
+      "avg_day_km": 7.2,
+      "max_leg_km": 11.4,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "paris-luxury",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6119,
+      "input_tokens": 438,
+      "output_tokens": 2040,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 1.0,
+      "avg_day_km": 6.1,
+      "max_leg_km": 3.6,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        4
+      ]
+    },
+    {
+      "id": "iceland-roadtrip",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6013,
+      "input_tokens": 418,
+      "output_tokens": 2062,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        3,
+        4,
+        3
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 0.143,
+      "avg_day_km": 0.0,
+      "max_leg_km": 0.0,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "marrakech-markets",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 5194,
+      "input_tokens": 418,
+      "output_tokens": 1724,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 0.917,
+      "avg_day_km": 1.5,
+      "max_leg_km": 1.8,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        2
+      ]
+    },
+    {
+      "id": "berlin-nightlife",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6010,
+      "input_tokens": 426,
+      "output_tokens": 2018,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 1.0,
+      "avg_day_km": 18.5,
+      "max_leg_km": 12.8,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "hanoi-street-food",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 4659,
+      "input_tokens": 429,
+      "output_tokens": 1578,
+      "days_requested": 2,
+      "days_returned": 2,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 4,
+      "located_share": 0.9,
+      "avg_day_km": 2.0,
+      "max_leg_km": 0.8,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "cape-town",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 7523,
+      "input_tokens": 431,
+      "output_tokens": 2647,
+      "days_requested": 5,
+      "days_returned": 5,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 0.9,
+      "avg_day_km": 19.4,
+      "max_leg_km": 29.2,
+      "long_leg_days": 1,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "mexico-city",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 4401,
+      "input_tokens": 417,
+      "output_tokens": 1481,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        3,
+        3,
+        3
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 0.889,
+      "avg_day_km": 8.1,
+      "max_leg_km": 11.6,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        3,
+        2
+      ]
+    },
+    {
+      "id": "istanbul-solo",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 5011,
+      "input_tokens": 420,
+      "output_tokens": 1781,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 1.0,
+      "avg_day_km": 1.1,
+      "max_leg_km": 0.7,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "jaipur-heritage",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 4602,
+      "input_tokens": 417,
+      "output_tokens": 1455,
+      "days_requested": 2,
+      "days_returned": 2,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 3,
+      "located_share": 0.9,
+      "avg_day_km": 23.0,
+      "max_leg_km": 19.3,
+      "long_leg_days": 1,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "swiss-alps",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 8428,
+      "input_tokens": 434,
+      "output_tokens": 3070,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 7,
+      "located_share": 0.667,
+      "avg_day_km": 17.3,
+      "max_leg_km": 19.2,
+      "long_leg_days": 1,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        6,
+        4
+      ]
+    },
+    {
+      "id": "singapore-1day",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 3490,
+      "input_tokens": 424,
+      "output_tokens": 1051,
+      "days_requested": 1,
+      "days_returned": 1,
+      "days_match": true,
+      "stops_per_day": [
+        6
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 4,
+      "located_share": 0.667,
+      "avg_day_km": 4.8,
+      "max_leg_km": 2.5,
+      "long_leg_days": 0
+    },
+    {
+      "id": "barcelona-gaudi",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6364,
+      "input_tokens": 408,
+      "output_tokens": 2138,
+      "days_requested": 3,
+      "days_returned": 3,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 7,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 1.0,
+      "avg_day_km": 3.9,
+      "max_leg_km": 2.5,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        3
+      ]
+    },
+    {
+      "id": "free-text-only",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6758,
+      "input_tokens": 403,
+      "output_tokens": 2330,
+      "days_requested": null,
+      "days_returned": 4,
+      "days_match": null,
+      "stops_per_day": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 6,
+      "tips": 4,
+      "distinct_categories": 4,
+      "located_share": 1.0,
+      "avg_day_km": 16.4,
+      "max_leg_km": 27.8,
+      "long_leg_days": 1,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        4,
+        3
+      ]
+    },
+    {
+      "id": "seoul-week",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 12459,
+      "input_tokens": 439,
+      "output_tokens": 4496,
+      "days_requested": 7,
+      "days_returned": 7,
+      "days_match": true,
+      "stops_per_day": [
+        5,
+        5,
+        5,
+        5,
+        5,
+        5,
+        5
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 7,
+      "located_share": 1.0,
+      "avg_day_km": 8.3,
+      "max_leg_km": 10.2,
+      "long_leg_days": 0,
+      "refine_kept_share": 1.0,
+      "refine_day1_stops": [
+        5,
+        4
+      ]
+    }
+  ]
+}

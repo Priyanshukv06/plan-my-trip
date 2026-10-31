@@ -1,0 +1,100 @@
+{
+  "created_at": "2026-10-31T19:14:02+00:00",
+  "model": "gemini-flash-lite-latest",
+  "prompt_version": "v1",
+  "options": {
+    "geo": true,
+    "refine": false
+  },
+  "summary": {
+    "cases": 3,
+    "valid_share": 1.0,
+    "first_try_share": 1.0,
+    "days_match_share": 1,
+    "pace_ok_share": 1,
+    "budget_share": 1,
+    "median_latency_ms": 6986,
+    "avg_output_tokens": 2115,
+    "located_share": 0.799,
+    "avg_day_km": 52.833,
+    "long_leg_days_per_trip": 1.667,
+    "refine_kept_share": null
+  },
+  "results": [
+    {
+      "id": "iceland-roadtrip",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 6986,
+      "input_tokens": 418,
+      "output_tokens": 2184,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 5,
+      "located_share": 0.688,
+      "avg_day_km": 133.3,
+      "max_leg_km": 179.2,
+      "long_leg_days": 4
+    },
+    {
+      "id": "swiss-alps",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 9149,
+      "input_tokens": 434,
+      "output_tokens": 3143,
+      "days_requested": 4,
+      "days_returned": 4,
+      "days_match": true,
+      "stops_per_day": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 8,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 0.875,
+      "avg_day_km": 18.2,
+      "max_leg_km": 15.1,
+      "long_leg_days": 1
+    },
+    {
+      "id": "singapore-1day",
+      "ok": true,
+      "attempts": 1,
+      "latency_ms": 3584,
+      "input_tokens": 424,
+      "output_tokens": 1018,
+      "days_requested": 1,
+      "days_returned": 1,
+      "days_match": true,
+      "stops_per_day": [
+        6
+      ],
+      "pace_ok_share": 1,
+      "has_budget": true,
+      "packing_items": 6,
+      "tips": 4,
+      "distinct_categories": 6,
+      "located_share": 0.833,
+      "avg_day_km": 7.0,
+      "max_leg_km": 2.7,
+      "long_leg_days": 0
+    }
+  ]
+}
