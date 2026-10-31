@@ -1,5 +1,6 @@
 """Provider-neutral geocoding types. Services depend only on this module."""
 
+import math
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -34,6 +35,16 @@ class GeoArea:
 
     def cache_key(self) -> str:
         return f"{self.south:.1f},{self.west:.1f},{self.north:.1f},{self.east:.1f}"
+
+
+def distance_km(a: GeoPoint, b: GeoPoint) -> float:
+    """Great-circle (haversine) distance."""
+    lat1, lng1, lat2, lng2 = map(math.radians, (a.lat, a.lng, b.lat, b.lng))
+    h = (
+        math.sin((lat2 - lat1) / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
+    )
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
 class GeocodeError(Exception):

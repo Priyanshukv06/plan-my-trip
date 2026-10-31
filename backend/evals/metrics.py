@@ -8,9 +8,9 @@ Each check answers a question a user would care about:
   - Does a refinement leave unrelated days alone?       refine_kept_share
 """
 
-import math
 from statistics import mean
 
+from app.geo.base import GeoPoint, distance_km
 from app.schemas.itinerary import Itinerary, Stop
 from app.schemas.trip_request import Pace, TripRequest
 
@@ -25,12 +25,7 @@ LONG_LEG_KM = 15.0  # one hop longer than this inside a single day is suspicious
 
 
 def haversine_km(a: tuple[float, float], b: tuple[float, float]) -> float:
-    lat1, lng1, lat2, lng2 = map(math.radians, (*a, *b))
-    h = (
-        math.sin((lat2 - lat1) / 2) ** 2
-        + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
-    )
-    return 2 * 6371.0 * math.asin(math.sqrt(h))
+    return distance_km(GeoPoint(*a), GeoPoint(*b))
 
 
 def _points(stops: list[Stop]) -> list[tuple[float, float]]:

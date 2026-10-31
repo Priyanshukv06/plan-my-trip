@@ -15,12 +15,15 @@ from collections.abc import AsyncIterator
 from dataclasses import dataclass
 from typing import Literal, Protocol, runtime_checkable
 
-from app.geo.base import GeoArea, GeocodeError, Geocoder, GeoPoint
+from app.geo.base import GeoArea, GeocodeError, Geocoder, GeoPoint, distance_km
 from app.schemas.itinerary import Itinerary, Stop
 
 logger = logging.getLogger(__name__)
 
 MAX_STOPS_PER_REQUEST = 100
+# How far from the destination's centre an unrestricted last-resort match may be. Wide enough
+# for a road trip or a region ("South coast of Iceland"), far too small to cross continents.
+MAX_DISTANCE_FROM_AREA_KM = 300.0
 
 
 @dataclass(frozen=True)
@@ -52,6 +55,17 @@ def _queries(stop: Stop, destination: str) -> list[str]:
         location,
         f"{title}, {destination}" if destination else title,
     ]
+
+
+async def _nearby_unbounded(geocoder: Geocoder, stop: Stop, area: GeoArea) -> GeoPoint | None:
+    """Last resort for trips wider than the destination's box (road trips, regions): search
+    without the area restriction, but only accept a result near the destination, so a stop
+    can still never land in another country."""
+    query = stop.location.strip() or stop.title.strip()
+    result = await geocoder.search(query) if query else None
+    if result is None or distance_km(result.center, area.center) > MAX_DISTANCE_FROM_AREA_KM:
+        return None
+    return result.center
 
 
 async def _first_match(
@@ -87,6 +101,8 @@ async def locate_itinerary(geocoder: Geocoder, itinerary: Itinerary) -> AsyncIte
             continue
         try:
             point = await _first_match(geocoder, _queries(stop, destination), within)
+            if point is None and area is not None:
+                point = await _nearby_unbounded(geocoder, stop, area)
         except GeocodeError as exc:
             logger.warning("geocoding failed for stop %s: %s", stop.id, exc)
             point = None

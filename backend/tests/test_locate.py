@@ -133,3 +133,32 @@ def test_coordinates_are_never_sent_to_the_llm() -> None:
     it = itinerary()
     it.days[0].stops[0].lat, it.days[0].stops[0].lng = 1.0, 2.0
     assert '"lat"' not in itinerary_to_draft_json(it)
+
+
+class WideTripGeocoder:
+    """Bounded searches find nothing; unbounded ones return a fixed point."""
+
+    name = "wide"
+
+    def __init__(self, unbounded_point: GeoPoint) -> None:
+        self.point = unbounded_point
+
+    async def search(self, query: str, *, within: GeoArea | None = None) -> GeoArea | None:
+        if query == "Kyoto, Japan":
+            return KYOTO
+        if within is not None:
+            return None
+        p = self.point
+        return GeoArea(p, p.lat, p.lng, p.lat, p.lng)
+
+
+async def test_road_trip_stops_outside_the_box_are_accepted_when_nearby() -> None:
+    nara = GeoPoint(34.685, 135.805)  # ~35 km from Kyoto: outside the padded box? still near
+    events = await collect(WideTripGeocoder(nara), itinerary())
+    assert events[-1].found == 4
+
+
+async def test_unbounded_matches_far_away_are_rejected() -> None:
+    paris = GeoPoint(48.85, 2.35)  # "Old Town" in the wrong country
+    events = await collect(WideTripGeocoder(paris), itinerary())
+    assert events[-1].found == 0 and events[-1].missing == 4
