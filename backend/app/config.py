@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # Model names get retired; keep this in .env, never hard-coded in logic.
     gemini_model: str = "gemini-flash-latest"
     llm_timeout_seconds: float = 60.0
+    # Upper bound on answer size (cost control). Long trips need roughly 1k tokens per day.
+    llm_max_output_tokens: int = 16384
 
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = "http://localhost:5173"
