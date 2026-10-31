@@ -134,7 +134,7 @@ class Day(BaseModel):
     day_number: int = Field(ge=1, le=MAX_DAYS)
     title: ShortText = ""
     summary: LongText = ""
-    stops: list[Stop] = Field(default_factory=list, max_length=MAX_STOPS_PER_DAY)
+    stops: list[Stop] = Field(min_length=1, max_length=MAX_STOPS_PER_DAY)
 
 
 class BudgetItem(BaseModel):
@@ -154,8 +154,8 @@ class Itinerary(BaseModel):
     summary: LongText = ""
     best_time: ShortText = ""
     budget: Budget | None = None
-    packing_list: list[ShortText] = Field(default_factory=list, max_length=MAX_PACKING_ITEMS)
-    tips: list[LongText] = Field(default_factory=list, max_length=MAX_TIPS)
+    packing_list: list[ShortText] = Field(max_length=MAX_PACKING_ITEMS)
+    tips: list[LongText] = Field(max_length=MAX_TIPS)
     days: list[Day] = Field(min_length=1, max_length=MAX_DAYS)
 
 
