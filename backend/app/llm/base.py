@@ -1,5 +1,6 @@
 """Provider-neutral LLM interface. Routes and services depend only on this module."""
 
+from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Protocol
@@ -54,5 +55,16 @@ class LLMProvider(Protocol):
 
         The provider asks the LLM for structured output using that schema, but does NOT
         validate the answer; validation is the caller's job (one place, one rule).
+        """
+        ...
+
+    def stream_json(
+        self, prompt: Prompt, response_model: type[BaseModel]
+    ) -> AsyncIterator[str | LLMResult]:
+        """Same request as `generate_json`, streamed.
+
+        Yields text fragments (`str`) as they arrive, then exactly one final `LLMResult`
+        holding the full text and usage. Raises `LLMError` on failure. Callers enforce
+        time limits between items; closing the iterator early cancels the upstream call.
         """
         ...

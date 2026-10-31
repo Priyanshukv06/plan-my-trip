@@ -5,6 +5,7 @@ because it only relies on the `LLMProvider` interface and `LLMError.kind`.
 """
 
 import logging
+from collections.abc import AsyncIterator
 
 from pydantic import BaseModel
 
@@ -32,23 +33,41 @@ class FallbackProvider:
         self.name = providers[0].name
         self.model = " -> ".join(p.model for p in providers)
 
+    def _should_fall_back(self, index: int, exc: LLMError) -> bool:
+        if exc.kind not in FALLBACK_KINDS or index + 1 == len(self._providers):
+            return False
+        current, nxt = self._providers[index], self._providers[index + 1]
+        logger.warning(
+            "%s:%s failed (%s), falling back to %s:%s",
+            current.name,
+            current.model,
+            exc.kind,
+            nxt.name,
+            nxt.model,
+        )
+        return True
+
     async def generate_json(self, prompt: Prompt, response_model: type[BaseModel]) -> LLMResult:
-        last_error: LLMError | None = None
         for index, provider in enumerate(self._providers):
             try:
                 return await provider.generate_json(prompt, response_model)
             except LLMError as exc:
-                if exc.kind not in FALLBACK_KINDS:
+                if not self._should_fall_back(index, exc):
                     raise
-                last_error = exc
-                if index + 1 < len(self._providers):
-                    logger.warning(
-                        "%s:%s failed (%s), falling back to %s:%s",
-                        provider.name,
-                        provider.model,
-                        exc.kind,
-                        self._providers[index + 1].name,
-                        self._providers[index + 1].model,
-                    )
-        assert last_error is not None
-        raise last_error
+        raise AssertionError("unreachable")
+
+    async def stream_json(
+        self, prompt: Prompt, response_model: type[BaseModel]
+    ) -> AsyncIterator[str | LLMResult]:
+        for index, provider in enumerate(self._providers):
+            started = False
+            try:
+                async for item in provider.stream_json(prompt, response_model):
+                    started = True
+                    yield item
+                return
+            except LLMError as exc:
+                # Once text has reached the caller it can't be taken back, so switching
+                # models is only possible before the first fragment.
+                if started or not self._should_fall_back(index, exc):
+                    raise

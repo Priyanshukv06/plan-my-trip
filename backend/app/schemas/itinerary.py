@@ -190,15 +190,18 @@ def _finalize_budget(draft: BudgetDraft) -> Budget | None:
     return Budget(currency=currency, items=items, total=total)
 
 
-def finalize_itinerary(draft: ItineraryDraft) -> Itinerary:
-    """Clean a validated draft into the app model. Ids are assigned here, by position."""
-    days: list[Day] = []
-    for draft_day in draft.days:
-        if len(days) == MAX_DAYS:
-            break
-        day_number = len(days) + 1
-        day_id = f"d{day_number}"
-        stops = [
+def finalize_day(draft_day: DayDraft, day_number: int) -> Day | None:
+    """Clean one day. Returns None for a day with no usable stops (it gets dropped)."""
+    day_id = f"d{day_number}"
+    usable = [s for s in draft_day.stops if s.title.strip()][:MAX_STOPS_PER_DAY]
+    if not usable or day_number > MAX_DAYS:
+        return None
+    return Day(
+        id=day_id,
+        day_number=day_number,
+        title=_clip(draft_day.title, SHORT_TEXT),
+        summary=_clip(draft_day.summary, LONG_TEXT),
+        stops=[
             Stop(
                 id=f"{day_id}-s{index}",
                 time=_clip(s.time, SHORT_TEXT),
@@ -209,21 +212,18 @@ def finalize_itinerary(draft: ItineraryDraft) -> Itinerary:
                 price=_clip(s.price, SHORT_TEXT),
                 tip=_clip(s.tip, LONG_TEXT),
             )
-            for index, s in enumerate(
-                [s for s in draft_day.stops if s.title.strip()][:MAX_STOPS_PER_DAY], start=1
-            )
-        ]
-        if not stops:
-            continue  # a day with nothing to do is dropped, not shown empty
-        days.append(
-            Day(
-                id=day_id,
-                day_number=day_number,
-                title=_clip(draft_day.title, SHORT_TEXT),
-                summary=_clip(draft_day.summary, LONG_TEXT),
-                stops=stops,
-            )
-        )
+            for index, s in enumerate(usable, start=1)
+        ],
+    )
+
+
+def finalize_itinerary(draft: ItineraryDraft) -> Itinerary:
+    """Clean a validated draft into the app model. Ids are assigned here, by position."""
+    days: list[Day] = []
+    for draft_day in draft.days:
+        day = finalize_day(draft_day, len(days) + 1)
+        if day is not None:
+            days.append(day)
 
     if not days:
         raise ItineraryValidationError("itinerary has no days with stops")

@@ -1,7 +1,8 @@
 """One error shape for every failure: {"error": {"code": ..., "message": ...}}.
 
 Codes are stable and machine-readable (the frontend switches on them); messages are short,
-safe for users, and never contain provider details, keys, or raw LLM output.
+safe for users, and never contain provider details, keys, or raw LLM output. The same body is
+used for HTTP errors and for `error` events inside a stream.
 """
 
 import logging
@@ -44,6 +45,8 @@ _LLM_ERRORS: dict[LLMErrorKind, tuple[int, str, str]] = {
     LLMErrorKind.BAD_REQUEST: (502, "upstream_error", "The AI service returned an error."),
     LLMErrorKind.UPSTREAM: (502, "upstream_error", "The AI service returned an error."),
 }
+_INVALID_OUTPUT = (502, "invalid_response", "The AI's answer wasn't a usable itinerary. Try again.")
+_UNEXPECTED = (500, "internal_error", "Something went wrong on our side.")
 
 # Documented on routes so they appear in the OpenAPI spec (and generated frontend types).
 ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
@@ -52,11 +55,23 @@ ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
 }
 
 
-def error_json(status: int, code: str, message: str, **extra: object) -> JSONResponse:
-    body = ErrorBody(code=code, message=message, **extra)  # type: ignore[arg-type]
+def describe_error(exc: Exception) -> tuple[int, ErrorBody]:
+    """Map a domain exception to (HTTP status, safe error body), logging the details."""
+    if isinstance(exc, LLMError):
+        status, code, message = _LLM_ERRORS[exc.kind]
+        logger.error("LLM call failed (%s): %s", exc.kind, exc.message)
+    elif isinstance(exc, InvalidLLMResponseError):
+        status, code, message = _INVALID_OUTPUT
+        logger.error("%s", exc)
+    else:
+        status, code, message = _UNEXPECTED
+        logger.exception("unexpected error", exc_info=exc)
+    return status, ErrorBody(code=code, message=message)
+
+
+def error_json(status: int, body: ErrorBody) -> JSONResponse:
     return JSONResponse(
-        status_code=status,
-        content=ErrorResponse(error=body).model_dump(exclude_none=True),
+        status_code=status, content=ErrorResponse(error=body).model_dump(exclude_none=True)
     )
 
 
@@ -69,17 +84,13 @@ def install_error_handlers(app: FastAPI) -> None:
             )
             for issue in exc.errors()
         ]
-        return error_json(422, "invalid_request", "Some fields are invalid.", fields=fields)
+        body = ErrorBody(code="invalid_request", message="Some fields are invalid.", fields=fields)
+        return error_json(422, body)
 
     @app.exception_handler(LLMError)
     async def on_llm_error(_: Request, exc: LLMError) -> JSONResponse:
-        status, code, message = _LLM_ERRORS[exc.kind]
-        logger.error("LLM call failed (%s): %s", exc.kind, exc.message)
-        return error_json(status, code, message)
+        return error_json(*describe_error(exc))
 
     @app.exception_handler(InvalidLLMResponseError)
     async def on_invalid_output(_: Request, exc: InvalidLLMResponseError) -> JSONResponse:
-        logger.error("%s", exc)
-        return error_json(
-            502, "invalid_response", "The AI's answer wasn't a usable itinerary. Try again."
-        )
+        return error_json(*describe_error(exc))

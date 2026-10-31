@@ -108,3 +108,94 @@ async def test_network_failure_is_upstream() -> None:
 
 def test_unknown_status_defaults_to_upstream() -> None:
     assert kind_for_status(None) == LLMErrorKind.UPSTREAM
+
+
+class FakeStreamModels:
+    def __init__(self, chunks: list[Any], fail_after: int | None = None, gap: float = 0) -> None:
+        self.chunks, self.fail_after, self.gap = chunks, fail_after, gap
+
+    async def generate_content_stream(self, **kwargs: Any) -> Any:
+        async def gen() -> Any:
+            for index, chunk in enumerate(self.chunks):
+                if self.fail_after is not None and index == self.fail_after:
+                    raise errors.ServerError(503, {"error": {"code": 503, "message": "x"}})
+                if self.gap:
+                    await asyncio.sleep(self.gap)
+                yield chunk
+
+        return gen()
+
+
+def stream_provider(models: FakeStreamModels, timeout: float = 5) -> GeminiProvider:
+    client = SimpleNamespace(aio=SimpleNamespace(models=models))
+    return GeminiProvider(
+        api_key="k",
+        model="gemini-test",
+        timeout_seconds=timeout,
+        max_output_tokens=1000,
+        client=client,  # type: ignore[arg-type]
+    )
+
+
+def chunk(text: str, usage: bool = False) -> SimpleNamespace:
+    return SimpleNamespace(
+        text=text,
+        candidates=[SimpleNamespace(finish_reason="STOP" if usage else None)],
+        usage_metadata=SimpleNamespace(
+            prompt_token_count=5, candidates_token_count=9, thoughts_token_count=0
+        )
+        if usage
+        else None,
+    )
+
+
+async def test_stream_yields_fragments_then_result() -> None:
+    provider = stream_provider(FakeStreamModels([chunk('{"a"'), chunk(": 1}", usage=True)]))
+    items = [item async for item in provider.stream_json(PROMPT, ItineraryDraft)]
+    assert items[:2] == ['{"a"', ": 1}"]
+    result = items[2]
+    assert result.text == '{"a": 1}'
+    assert result.usage.output_tokens == 9
+    assert result.finish_reason == "STOP"
+
+
+async def test_stream_error_mid_way_is_mapped() -> None:
+    provider = stream_provider(FakeStreamModels([chunk("{"), chunk("}")], fail_after=1))
+    with pytest.raises(LLMError) as info:
+        async for _ in provider.stream_json(PROMPT, ItineraryDraft):
+            pass
+    assert info.value.kind == LLMErrorKind.UPSTREAM
+
+
+async def test_stalled_stream_times_out() -> None:
+    provider = stream_provider(FakeStreamModels([chunk("{")], gap=1), timeout=0.05)
+    with pytest.raises(LLMError) as info:
+        async for _ in provider.stream_json(PROMPT, ItineraryDraft):
+            pass
+    assert info.value.kind == LLMErrorKind.TIMEOUT
+
+
+async def test_empty_stream_is_upstream_error() -> None:
+    provider = stream_provider(FakeStreamModels([chunk("", usage=True)]))
+    with pytest.raises(LLMError) as info:
+        async for _ in provider.stream_json(PROMPT, ItineraryDraft):
+            pass
+    assert info.value.kind == LLMErrorKind.UPSTREAM
+
+
+async def test_slow_first_chunk_uses_the_short_limit() -> None:
+    client = SimpleNamespace(aio=SimpleNamespace(models=FakeStreamModels([chunk("{")], gap=1)))
+    provider = GeminiProvider(
+        api_key="k",
+        model="m",
+        timeout_seconds=5,
+        first_chunk_timeout_seconds=0.05,
+        max_output_tokens=10,
+        client=client,  # type: ignore[arg-type]
+    )
+    started = asyncio.get_running_loop().time()
+    with pytest.raises(LLMError) as info:
+        async for _ in provider.stream_json(PROMPT, ItineraryDraft):
+            pass
+    assert info.value.kind == LLMErrorKind.TIMEOUT
+    assert asyncio.get_running_loop().time() - started < 1

@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     gemini_fallback_models: str = "gemini-flash-lite-latest"
     # Per model attempt. The whole request is also capped (see itinerary_service).
     llm_timeout_seconds: float = 40.0
+    # Streaming only: max wait for the FIRST chunk. Healthy streams start in 1-3 s, so a short
+    # limit moves on to the fallback model quickly when the main one is overloaded.
+    llm_first_chunk_timeout_seconds: float = 15.0
     # Upper bound on answer size (cost control). Long trips need roughly 1k tokens per day.
     llm_max_output_tokens: int = 16384
 
