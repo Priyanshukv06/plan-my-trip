@@ -104,7 +104,13 @@ def itinerary_to_draft_json(itinerary: Itinerary) -> str:
     """The itinerary in the same shape the LLM must answer with (no server-made fields)."""
     data = itinerary.model_dump(
         exclude={
-            "days": {"__all__": {"id": True, "day_number": True, "stops": {"__all__": {"id"}}}},
+            "days": {
+                "__all__": {
+                    "id": True,
+                    "day_number": True,
+                    "stops": {"__all__": {"id", "lat", "lng"}},
+                }
+            },
             "budget": {"total"},
         }
     )

@@ -7,11 +7,12 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api import itineraries, trips
+from app.api import itineraries, locate, trips
 from app.api.deps import OptionalDbDep, SettingsDep
 from app.api.errors import install_error_handlers
 from app.config import get_settings
 from app.db.database import Database
+from app.geo.factory import build_geocoder
 from app.services.call_log import wait_for_pending_writes
 
 logger = logging.getLogger(__name__)
@@ -24,8 +25,10 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = Database(settings.database_url.get_secret_value())
     else:
         logger.warning("DATABASE_URL not set: trip saving and LLM call logging are disabled")
+    app.state.geocoder = build_geocoder(settings, getattr(app.state, "db", None))
     yield
     await wait_for_pending_writes()
+    await app.state.geocoder.aclose()
     if getattr(app.state, "db", None) is not None:
         await app.state.db.dispose()
 
@@ -38,6 +41,7 @@ def create_app() -> FastAPI:
 
     app = FastAPI(title="AI Trip Planner API", version="0.1.0", lifespan=lifespan)
     app.state.db = None
+    app.state.geocoder = None
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -57,6 +61,7 @@ def create_app() -> FastAPI:
         }
 
     app.include_router(itineraries.router)
+    app.include_router(locate.router)
     app.include_router(trips.router)
     return app
 

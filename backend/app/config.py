@@ -37,6 +37,13 @@ class Settings(BaseSettings):
     # works, but saving/sharing trips is unavailable and LLM calls aren't logged.
     database_url: SecretStr | None = None
 
+    # Geocoding (map coordinates). Nominatim's policy requires an identifying User-Agent;
+    # an email is optional but lets them contact you instead of blocking you.
+    geocoder_provider: str = "nominatim"
+    nominatim_url: str = "https://nominatim.openstreetmap.org"
+    geocoder_user_agent: str = "ai-trip-planner/0.1"
+    geocoder_email: str | None = None
+
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = "http://localhost:5173"
 

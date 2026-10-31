@@ -4,6 +4,8 @@ from fastapi import Depends, Request
 
 from app.config import Settings, get_settings
 from app.db.database import Database
+from app.geo.base import Geocoder
+from app.geo.factory import build_geocoder
 from app.llm.base import LLMProvider
 from app.llm.factory import build_provider
 
@@ -35,3 +37,14 @@ def get_db(db: Annotated[Database | None, Depends(get_optional_db)]) -> Database
 
 OptionalDbDep = Annotated[Database | None, Depends(get_optional_db)]
 DbDep = Annotated[Database, Depends(get_db)]
+
+
+def get_geocoder(request: Request, settings: SettingsDep) -> Geocoder:
+    geocoder = getattr(request.app.state, "geocoder", None)
+    if geocoder is None:  # created lazily so it also works without the lifespan (scripts)
+        geocoder = build_geocoder(settings, getattr(request.app.state, "db", None))
+        request.app.state.geocoder = geocoder
+    return geocoder
+
+
+GeocoderDep = Annotated[Geocoder, Depends(get_geocoder)]

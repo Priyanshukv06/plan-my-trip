@@ -127,6 +127,10 @@ class Stop(BaseModel):
     description: LongText = ""
     price: ShortText = ""
     tip: LongText = ""
+    # Filled in by the server's geocoder (never by the LLM: model-written coordinates are often
+    # wrong). Absent until located, or when the place couldn't be found.
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
 
 
 class Day(BaseModel):

@@ -255,6 +255,19 @@
         "title": "Itinerary",
         "type": "object"
       },
+      "LocateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "itinerary": {
+            "$ref": "#/components/schemas/Itinerary"
+          }
+        },
+        "required": [
+          "itinerary"
+        ],
+        "title": "LocateRequest",
+        "type": "object"
+      },
       "Pace": {
         "enum": [
           "relaxed",
@@ -361,6 +374,32 @@
             "minLength": 1,
             "title": "Id",
             "type": "string"
+          },
+          "lat": {
+            "anyOf": [
+              {
+                "maximum": 90.0,
+                "minimum": -90.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lat"
+          },
+          "lng": {
+            "anyOf": [
+              {
+                "maximum": 180.0,
+                "minimum": -180.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lng"
           },
           "location": {
             "default": "",
@@ -606,6 +645,48 @@
         "summary": "Generate",
         "tags": [
           "itineraries"
+        ]
+      }
+    },
+    "/api/itineraries/locate": {
+      "post": {
+        "description": "Map coordinates for every stop, streamed because uncached lookups take ~1 s each.",
+        "operationId": "locate_api_itineraries_locate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LocateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Server-Sent Events. `area` {lat,lng,south,west,north,east} or {} -> `point` {stop_id, lat, lng} per stop (lat/lng null when not found) -> `done` {found, missing}."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Locate",
+        "tags": [
+          "map"
         ]
       }
     },
