@@ -1,0 +1,22 @@
+[
+  {"id": "kyoto-food", "description": "Kyoto for food lovers who also like quiet temples", "preferences": {"days": 3, "pace": "balanced", "interests": ["food", "culture"]}},
+  {"id": "lisbon-weekend", "description": "A weekend in Lisbon with great views", "preferences": {"days": 2, "pace": "relaxed"}},
+  {"id": "rome-history", "description": "Rome for a history buff, first time in Italy", "preferences": {"days": 4, "pace": "packed", "interests": ["history", "art"]}},
+  {"id": "bali-beaches", "description": "Bali with beaches, rice terraces and a bit of yoga", "preferences": {"days": 5, "travelers": "couple", "pace": "relaxed", "interests": ["beaches", "nature"]}},
+  {"id": "tokyo-family", "description": "Tokyo with two kids aged 6 and 9", "preferences": {"days": 4, "travelers": "family", "pace": "balanced"}},
+  {"id": "nyc-budget", "description": "New York on a tight budget", "preferences": {"days": 3, "budget": "budget"}},
+  {"id": "paris-luxury", "description": "Paris anniversary trip, fine dining and art", "preferences": {"days": 3, "travelers": "couple", "budget": "luxury", "interests": ["food", "art"]}},
+  {"id": "iceland-roadtrip", "description": "South coast of Iceland road trip with waterfalls and glaciers", "preferences": {"days": 4, "interests": ["nature", "adventure", "photography"]}},
+  {"id": "marrakech-markets", "description": "Marrakech souks, riads and a desert day trip", "preferences": {"days": 3, "interests": ["shopping", "culture"]}},
+  {"id": "berlin-nightlife", "description": "Berlin with friends: techno, street art and beer gardens", "preferences": {"days": 3, "travelers": "friends", "interests": ["nightlife", "art"]}},
+  {"id": "hanoi-street-food", "description": "Hanoi street food and the Old Quarter", "preferences": {"days": 2, "budget": "budget", "interests": ["food"]}},
+  {"id": "cape-town", "description": "Cape Town: Table Mountain, penguins and wine country", "preferences": {"days": 5, "pace": "balanced", "interests": ["nature", "food"]}},
+  {"id": "mexico-city", "description": "Mexico City museums, tacos and Frida Kahlo", "preferences": {"days": 3, "interests": ["culture", "food", "art"]}},
+  {"id": "istanbul-solo", "description": "Istanbul solo trip, mosques, bazaars and the Bosphorus", "preferences": {"days": 3, "travelers": "solo"}},
+  {"id": "jaipur-heritage", "description": "Jaipur forts and palaces with local Rajasthani food", "preferences": {"days": 2, "interests": ["history", "food"]}},
+  {"id": "swiss-alps", "description": "Interlaken and the Swiss Alps for hiking", "preferences": {"days": 4, "pace": "packed", "interests": ["nature", "adventure"]}},
+  {"id": "singapore-1day", "description": "One day layover in Singapore", "preferences": {"days": 1, "pace": "packed"}},
+  {"id": "barcelona-gaudi", "description": "Barcelona architecture and tapas, no preferences on pace", "preferences": {"days": 3}},
+  {"id": "free-text-only", "description": "Somewhere warm in Europe in December, about 4 days, I love old towns and seafood", "preferences": {}},
+  {"id": "seoul-week", "description": "A full week in Seoul: palaces, K-food, shopping and day trips", "preferences": {"days": 7, "pace": "balanced", "interests": ["food", "shopping", "culture"]}}
+]
