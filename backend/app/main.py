@@ -4,15 +4,17 @@ import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import itineraries, locate, trips, weather
-from app.api.deps import OptionalDbDep, SettingsDep
+from app.api.deps import OptionalDbDep, SettingsDep, limit_llm, limit_other
 from app.api.errors import install_error_handlers
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.db.database import Database
 from app.geo.factory import build_geocoder
+from app.limits import Limits
+from app.middleware import BodySizeLimitMiddleware
 from app.services.call_log import wait_for_pending_writes
 
 logger = logging.getLogger(__name__)
@@ -35,8 +37,9 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         await app.state.db.dispose()
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """`settings` is for tests; normally they come from the environment / .env."""
+    settings = settings or get_settings()
     logging.basicConfig(
         level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
     )
@@ -45,6 +48,8 @@ def create_app() -> FastAPI:
     app.state.db = None
     app.state.geocoder = None
     app.state.weather = None
+    app.state.limits = Limits(settings)
+    app.add_middleware(BodySizeLimitMiddleware, max_bytes=settings.max_request_bytes)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -63,10 +68,10 @@ def create_app() -> FastAPI:
             "storage_configured": db is not None,
         }
 
-    app.include_router(itineraries.router)
-    app.include_router(locate.router)
-    app.include_router(weather.router)
-    app.include_router(trips.router)
+    # Every itinerary route calls the LLM, so the whole router gets the strict limit.
+    app.include_router(itineraries.router, dependencies=[Depends(limit_llm)])
+    for router in (locate.router, weather.router, trips.router):
+        app.include_router(router, dependencies=[Depends(limit_other)])
     return app
 
 

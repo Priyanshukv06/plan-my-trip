@@ -12,6 +12,8 @@ export type ApiErrorCode =
   | "invalid_request"
   | "llm_not_configured"
   | "rate_limited"
+  | "too_many_requests"
+  | "request_too_large"
   | "upstream_timeout"
   | "upstream_error"
   | "invalid_response"
@@ -19,6 +21,10 @@ export type ApiErrorCode =
   | "network"
   | "timeout"
   | "stream_interrupted"
+  | "destination_not_found"
+  | "weather_unavailable"
+  | "trip_not_found"
+  | "storage_unavailable"
   | "aborted"
   | "unknown";
 
@@ -34,6 +40,8 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   invalid_request: "Some of the trip details are invalid.",
   llm_not_configured: "The AI service isn't set up on the server.",
   rate_limited: "The AI is busy right now. Try again in a minute.",
+  too_many_requests: "You're planning very fast! Please wait a minute and try again.",
+  request_too_large: "That request is too large.",
   upstream_timeout: "The AI took too long to answer. Try again.",
   upstream_error: "The AI service had a problem. Try again in a moment.",
   invalid_response: "The AI's answer wasn't a usable itinerary. Try again.",
@@ -41,6 +49,10 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   network: "Couldn't reach the server. Check your connection.",
   timeout: "That took too long. Try again.",
   stream_interrupted: "The connection dropped before the plan was finished. Try again.",
+  destination_not_found: "Couldn't find the destination.",
+  weather_unavailable: "Weather data isn't available right now.",
+  trip_not_found: "That trip doesn't exist or the link is wrong.",
+  storage_unavailable: "Saving trips isn't available right now.",
   aborted: "Request cancelled.",
   unknown: "Something went wrong. Try again.",
 };

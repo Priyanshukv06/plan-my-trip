@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from app.api.deps import DatabaseUnavailableError
 from app.geo.base import GeocodeError
+from app.limits import RateLimitExceededError
 from app.llm.base import LLMError, LLMErrorKind
 from app.services.itinerary_service import InvalidLLMResponseError
 from app.services.weather import DestinationNotFoundError
@@ -89,6 +90,19 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(NotFoundError)
     async def on_not_found(_: Request, exc: NotFoundError) -> JSONResponse:
         return error_json(404, ErrorBody(code=exc.code, message=exc.message))
+
+    @app.exception_handler(RateLimitExceededError)
+    async def on_rate_limited(request: Request, exc: RateLimitExceededError) -> JSONResponse:
+        client = request.client.host if request.client else "unknown"
+        logger.warning("rate limit hit: client=%s scope=%s", client, exc.scope)
+        message = (
+            "The planner has reached today's limit. Please try again tomorrow."
+            if exc.scope == "daily_cap"
+            else "Too many requests. Please wait a moment and try again."
+        )
+        response = error_json(429, ErrorBody(code="too_many_requests", message=message))
+        response.headers["Retry-After"] = str(exc.retry_after)
+        return response
 
     @app.exception_handler(DestinationNotFoundError)
     async def on_no_destination(_: Request, exc: DestinationNotFoundError) -> JSONResponse:

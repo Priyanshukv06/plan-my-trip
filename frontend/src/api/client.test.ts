@@ -69,3 +69,10 @@ test("times out a hung request", async () => {
   const result = await pending;
   expect(!result.ok && result.error.code).toBe("timeout");
 });
+
+test("our own rate limit has its own message", async () => {
+  const body = { error: { code: "too_many_requests", message: "x" } };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValue(jsonResponse(body, 429)));
+  const result = await generateItinerary(request, new AbortController().signal);
+  expect(!result.ok && result.error.message).toBe("You're planning very fast! Please wait a minute and try again.");
+});

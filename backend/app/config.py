@@ -44,6 +44,13 @@ class Settings(BaseSettings):
     geocoder_user_agent: str = "ai-trip-planner/0.1"
     geocoder_email: str | None = None
 
+    # Abuse protection (0 disables a limit). "LLM" = generate / stream / refine requests.
+    rate_limit_llm_per_minute: int = 6
+    rate_limit_llm_per_day: int = 60
+    llm_daily_cap: int = 500  # all clients together, per UTC day
+    rate_limit_other_per_minute: int = 60  # map, weather, saving/loading trips
+    max_request_bytes: int = 256_000
+
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = "http://localhost:5173"
 

@@ -51,6 +51,19 @@ def get_geocoder(request: Request, settings: SettingsDep) -> Geocoder:
 GeocoderDep = Annotated[Geocoder, Depends(get_geocoder)]
 
 
+def client_key(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def limit_llm(request: Request) -> None:
+    """Dependency for endpoints that call the LLM (raises RateLimitExceededError -> 429)."""
+    request.app.state.limits.check_llm(client_key(request))
+
+
+def limit_other(request: Request) -> None:
+    request.app.state.limits.check_other(client_key(request))
+
+
 def get_weather_client(request: Request) -> OpenMeteoClient:
     client = getattr(request.app.state, "weather", None)
     if client is None:
