@@ -44,7 +44,18 @@ def main() -> int:
                         print(f"{elapsed:6.1f}s  done: {data['title']} | {len(data['days'])} days")
                     else:
                         print(f"{elapsed:6.1f}s  {event}: {json.dumps(data)[:200]}")
-    return 0 if final else 1
+        if not final:
+            return 1
+        # Save and reopen through the API (needs DATABASE_URL on the server).
+        saved = client.post(f"{base}/api/trips", json={"itinerary": final, "request": body})
+        if saved.status_code != 201:
+            print(f"save: HTTP {saved.status_code} {saved.text[:200]}")
+            return 1
+        slug = saved.json()["slug"]
+        loaded = client.get(f"{base}/api/trips/{slug}")
+        same = loaded.status_code == 200 and loaded.json()["itinerary"] == final
+        print(f"saved as /api/trips/{slug} -> reopened: {'identical' if same else 'MISMATCH'}")
+        return 0 if same else 1
 
 
 if __name__ == "__main__":

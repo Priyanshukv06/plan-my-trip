@@ -154,7 +154,7 @@ P12 Hardening + eval harness + CI (after P4–P11) ─ P13 UI design ─ P14 Dep
 - A failed refinement keeps the current plan.
 - Optional: refine a single day only (cheaper, faster).
 
-### P9: Database
+### P9: Database ✅ (Neon ap-southeast-1, so EC2 goes in Singapore; geocode_cache table comes with P10)
 - Neon project + `DATABASE_URL`, SQLAlchemy async engine, Alembic.
 - Tables:
   - `trips` (id uuid, share_slug, request jsonb, itinerary jsonb, model, prompt_version, created_at)
