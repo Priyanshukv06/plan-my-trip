@@ -26,3 +26,6 @@ npm-debug.log*
 .idea/
 .DS_Store
 Thumbs.db
+
+# Evaluation reports: commit chosen ones explicitly with git add -f
+backend/evals/reports/*.json
