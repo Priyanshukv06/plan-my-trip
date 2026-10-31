@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { jsonResponse, makeItinerary } from "../test/fixtures";
-import { generateItinerary, looksLikeItinerary, postJson } from "./client";
+import { looksLikeItinerary, postJson } from "./client";
+import { generateItinerary } from "./itineraries";
 
 const request = { description: "Kyoto" };
 

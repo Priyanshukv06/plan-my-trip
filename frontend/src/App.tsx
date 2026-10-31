@@ -1,11 +1,12 @@
-import { ItineraryView } from "./components/ItineraryView";
+import { DayList, ItineraryView } from "./components/ItineraryView";
 import { TripForm } from "./components/TripForm";
 import { useTripPlanner } from "./hooks/useTripPlanner";
 
 /** Minimal, unstyled UI wired to the planner logic. */
 export default function App() {
   const planner = useTripPlanner();
-  const busy = planner.status === "loading";
+  const busy = planner.status === "loading" || planner.status === "streaming";
+  const showPartial = planner.partialDays.length > 0 && planner.status !== "success";
 
   return (
     <main>
@@ -13,7 +14,12 @@ export default function App() {
       <TripForm disabled={busy} onSubmit={(request) => void planner.generate(request)} />
 
       <div aria-live="polite">
-        {busy && <p role="status">Planning your trip… this can take up to a minute.</p>}
+        {planner.status === "loading" && <p role="status">Asking the AI…</p>}
+        {planner.status === "streaming" && (
+          <p role="status">
+            Planning… {planner.partialDays.length} {planner.partialDays.length === 1 ? "day" : "days"} ready
+          </p>
+        )}
       </div>
 
       {planner.status === "error" && planner.error && (
@@ -33,7 +39,13 @@ export default function App() {
       )}
 
       {planner.status === "idle" && <p>Describe a trip above to get a day-by-day plan.</p>}
-      {planner.itinerary && <ItineraryView key={planner.version} itinerary={planner.itinerary} />}
+      {showPartial ? (
+        <section aria-label="Itinerary preview">
+          <DayList days={planner.partialDays} />
+        </section>
+      ) : (
+        planner.itinerary && <ItineraryView key={planner.version} itinerary={planner.itinerary} />
+      )}
     </main>
   );
 }

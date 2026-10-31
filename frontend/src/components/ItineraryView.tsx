@@ -1,4 +1,4 @@
-import type { Itinerary } from "../api/client";
+import type { Day, Itinerary } from "../api/client";
 
 /** Plain read-only rendering of an itinerary. */
 export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
@@ -12,7 +12,31 @@ export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
       </p>
       {itinerary.summary && <p>{itinerary.summary}</p>}
 
-      {itinerary.days.map((day) => (
+      <DayList days={itinerary.days} />
+
+      {budget && (
+        <section aria-label="Budget">
+          <h3>Estimated budget per person</h3>
+          <ul>
+            {budget.items.map((item) => (
+              <li key={item.label}>
+                {item.label}: {formatMoney(item.amount, budget.currency)}
+              </li>
+            ))}
+          </ul>
+          <p>Total: {formatMoney(budget.total, budget.currency)}</p>
+        </section>
+      )}
+      <ListSection title="Packing list" items={itinerary.packing_list} />
+      <ListSection title="Tips" items={itinerary.tips} />
+    </article>
+  );
+}
+
+export function DayList({ days }: { days: Day[] }) {
+  return (
+    <>
+      {days.map((day) => (
         <section key={day.id} aria-labelledby={`${day.id}-heading`}>
           <h3 id={`${day.id}-heading`}>
             Day {day.day_number}
@@ -36,23 +60,7 @@ export function ItineraryView({ itinerary }: { itinerary: Itinerary }) {
           </ol>
         </section>
       ))}
-
-      {budget && (
-        <section aria-label="Budget">
-          <h3>Estimated budget per person</h3>
-          <ul>
-            {budget.items.map((item) => (
-              <li key={item.label}>
-                {item.label}: {formatMoney(item.amount, budget.currency)}
-              </li>
-            ))}
-          </ul>
-          <p>Total: {formatMoney(budget.total, budget.currency)}</p>
-        </section>
-      )}
-      <ListSection title="Packing list" items={itinerary.packing_list} />
-      <ListSection title="Tips" items={itinerary.tips} />
-    </article>
+    </>
   );
 }
 

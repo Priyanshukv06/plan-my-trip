@@ -35,3 +35,28 @@ export function makeItinerary(title = "Kyoto Food & Temples"): Itinerary {
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 }
+
+export type FakeEvent = [event: string, data: unknown];
+
+export function sseText(events: FakeEvent[], lineEnding = "\n"): string {
+  const nl = lineEnding;
+  return events.map(([event, data]) => `event: ${event}${nl}data: ${JSON.stringify(data)}${nl}${nl}`).join("");
+}
+
+/** An SSE response whose body arrives in `chunkSize`-character pieces. */
+export function sseResponse(events: FakeEvent[] | string, chunkSize = 13): Response {
+  const text = typeof events === "string" ? events : sseText(events);
+  const bytes = new TextEncoder().encode(text);
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (let i = 0; i < bytes.length; i += chunkSize) controller.enqueue(bytes.slice(i, i + chunkSize));
+      controller.close();
+    },
+  });
+  return new Response(body, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
+/** A normal, successful stream for `itinerary`. */
+export function streamFor(itinerary: Itinerary): Response {
+  return sseResponse([["start", {}], ...itinerary.days.map((d): FakeEvent => ["day", d]), ["done", itinerary]]);
+}

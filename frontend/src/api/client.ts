@@ -15,8 +15,10 @@ export type ApiErrorCode =
   | "upstream_timeout"
   | "upstream_error"
   | "invalid_response"
+  | "internal_error"
   | "network"
   | "timeout"
+  | "stream_interrupted"
   | "aborted"
   | "unknown";
 
@@ -35,8 +37,10 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   upstream_timeout: "The AI took too long to answer. Try again.",
   upstream_error: "The AI service had a problem. Try again in a moment.",
   invalid_response: "The AI's answer wasn't a usable itinerary. Try again.",
+  internal_error: "Something went wrong on our side. Try again.",
   network: "Couldn't reach the server. Check your connection.",
   timeout: "That took too long. Try again.",
+  stream_interrupted: "The connection dropped before the plan was finished. Try again.",
   aborted: "Request cancelled.",
   unknown: "Something went wrong. Try again.",
 };
@@ -49,28 +53,62 @@ function knownCode(code: unknown): ApiErrorCode {
   return typeof code === "string" && code in MESSAGES ? (code as ApiErrorCode) : "unknown";
 }
 
-/** Minimal runtime check: the server validates fully, this only guards against garbage. */
+/** Turns a server error body ({error: {code, fields}}) into an ApiError; tolerant of junk. */
+export function errorFromBody(payload: unknown): ApiError {
+  const serverError = (payload as { error?: Partial<ServerError> } | null)?.error;
+  return errorFor(knownCode(serverError?.code), serverError?.fields ?? undefined);
+}
+
+/** Minimal runtime checks: the server validates fully, these only guard against garbage. */
+export function looksLikeDay(value: unknown): value is Day {
+  return typeof value === "object" && value !== null && Array.isArray((value as { stops?: unknown }).stops);
+}
+
 export function looksLikeItinerary(value: unknown): value is Itinerary {
   if (typeof value !== "object" || value === null) return false;
   const days = (value as { days?: unknown }).days;
-  return Array.isArray(days) && days.every((d) => Array.isArray((d as { stops?: unknown })?.stops));
+  return Array.isArray(days) && days.every(looksLikeDay);
 }
 
-export const REQUEST_TIMEOUT_MS = 90_000; // server allows 60 s per LLM call plus one retry
+export const REQUEST_TIMEOUT_MS = 90_000; // server caps one non-streamed request at 85 s
+
+/** Aborts `controller` after `ms` of inactivity; call `touch()` whenever progress happens. */
+export function inactivityTimer(controller: AbortController, ms: number) {
+  let timedOut = false;
+  let timer = setTimeout(fire, ms);
+  function fire() {
+    timedOut = true;
+    controller.abort();
+  }
+  return {
+    touch() {
+      clearTimeout(timer);
+      timer = setTimeout(fire, ms);
+    },
+    stop() {
+      clearTimeout(timer);
+    },
+    get timedOut() {
+      return timedOut;
+    },
+  };
+}
+
+/** A controller that also aborts when `outer` aborts. Returns a cleanup function. */
+export function linkedController(outer: AbortSignal): [AbortController, () => void] {
+  const controller = new AbortController();
+  const forward = () => controller.abort();
+  outer.addEventListener("abort", forward);
+  return [controller, () => outer.removeEventListener("abort", forward)];
+}
 
 export async function postJson<T>(
   path: string,
   body: unknown,
   options: { signal: AbortSignal; isValid: (v: unknown) => v is T; timeoutMs?: number },
 ): Promise<ApiResult<T>> {
-  const controller = new AbortController();
-  const forwardAbort = () => controller.abort();
-  options.signal.addEventListener("abort", forwardAbort);
-  let timedOut = false;
-  const timer = setTimeout(() => {
-    timedOut = true;
-    controller.abort();
-  }, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  const [controller, unlink] = linkedController(options.signal);
+  const timer = inactivityTimer(controller, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
 
   try {
     let response: Response;
@@ -82,29 +120,22 @@ export async function postJson<T>(
         signal: controller.signal,
       });
     } catch {
-      return { ok: false, error: errorFor(timedOut ? "timeout" : options.signal.aborted ? "aborted" : "network") };
+      return { ok: false, error: errorFor(timer.timedOut ? "timeout" : options.signal.aborted ? "aborted" : "network") };
     }
 
     let payload: unknown;
     try {
       payload = await response.json();
     } catch {
-      if (timedOut) return { ok: false, error: errorFor("timeout") };
+      if (timer.timedOut) return { ok: false, error: errorFor("timeout") };
       return { ok: false, error: errorFor(response.ok ? "invalid_response" : "unknown") };
     }
 
-    if (!response.ok) {
-      const serverError = (payload as { error?: Partial<ServerError> })?.error;
-      return { ok: false, error: errorFor(knownCode(serverError?.code), serverError?.fields ?? undefined) };
-    }
+    if (!response.ok) return { ok: false, error: errorFromBody(payload) };
     if (!options.isValid(payload)) return { ok: false, error: errorFor("invalid_response") };
     return { ok: true, data: payload };
   } finally {
-    clearTimeout(timer);
-    options.signal.removeEventListener("abort", forwardAbort);
+    timer.stop();
+    unlink();
   }
-}
-
-export function generateItinerary(request: TripRequest, signal: AbortSignal) {
-  return postJson("/api/itineraries/generate", request, { signal, isValid: looksLikeItinerary });
 }
