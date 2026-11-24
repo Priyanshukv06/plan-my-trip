@@ -13,4 +13,4 @@ def build_geocoder(settings: Settings, db: Database | None) -> CachedGeocoder:
         email=settings.geocoder_email,
     )
     # One instance per process: it owns the 1-request-per-second limiter and the memory cache.
-    return CachedGeocoder(inner, db)
+    return CachedGeocoder(inner, db, max_pending=settings.geocode_max_pending)

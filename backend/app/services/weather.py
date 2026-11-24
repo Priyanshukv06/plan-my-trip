@@ -12,7 +12,7 @@ from app.geo.base import Geocoder
 from app.schemas.itinerary import Itinerary, Stop
 from app.schemas.weather import DayWeather, TripWeather
 from app.weather.codes import describe
-from app.weather.open_meteo import FORECAST_DAYS, DailyWeather, OpenMeteoClient
+from app.weather.open_meteo import FORECAST_DAYS, DailyWeather, OpenMeteoClient, WeatherError
 
 logger = logging.getLogger(__name__)
 
@@ -34,6 +34,8 @@ def same_day_last_year(day: date) -> date:
 
 
 def is_wet(weather: DailyWeather, kind: str) -> bool:
+    if kind == "storm":
+        return True
     if kind not in WET_KINDS:
         return False
     probability = weather.precipitation_probability or 0
@@ -60,12 +62,20 @@ def build_suggestion(days: list[DayWeather]) -> str | None:
             f"Day {day.day_number} ({day.date.isoformat()}): {', '.join(details)}. "
             f"Outdoor stops that day: {', '.join(day.outdoor_stops)}."
         )
-    return (
+    suggestion = (
         "Adjust the plan for this weather forecast. "
         + " ".join(lines)
         + " Move those outdoor stops to drier days of the trip or swap them for nearby indoor "
         "alternatives, and keep everything else unchanged."
     )
+    if len(suggestion) > 1000:
+        labels = ", ".join(f"day {day.day_number} ({day.date.isoformat()})" for day in risky)
+        suggestion = (
+            f"Forecast rain, snow or storms affect outdoor activities on {labels}. "
+            "Move outdoor activities to drier days or nearby indoor alternatives; "
+            "preserve other days and the trip length."
+        )
+    return suggestion
 
 
 async def trip_weather(
@@ -84,24 +94,52 @@ async def trip_weather(
     dates = {day.id: start_date + timedelta(days=day.day_number - 1) for day in itinerary.days}
     last_forecast_day = today + timedelta(days=FORECAST_DAYS - 1)
     forecast_dates = sorted(d for d in dates.values() if today <= d <= last_forecast_day)
-    typical_dates = sorted(d for d in dates.values() if d > last_forecast_day)
+    typical_dates = sorted(d for d in dates.values() if d > last_forecast_day or d < today)
 
     by_date: dict[date, tuple[DailyWeather, str]] = {}
     if forecast_dates:
-        for item in await client.forecast(lat, lng, forecast_dates[0], forecast_dates[-1]):
+        try:
+            forecast = await client.forecast(lat, lng, forecast_dates[0], forecast_dates[-1])
+        except WeatherError:
+            forecast = []
+        for item in forecast:
             by_date[item.date] = (item, "forecast")
+    reference_dates = {}
     if typical_dates:
-        first, last = same_day_last_year(typical_dates[0]), same_day_last_year(typical_dates[-1])
-        history = {item.date: item for item in await client.history(lat, lng, first, last)}
+        references = list(typical_dates)
+        while max(references) > today - timedelta(days=7):
+            references = [same_day_last_year(d) for d in references]
+        reference_dates = dict(zip(typical_dates, references, strict=True))
+        first, last = min(references), max(references)
+        try:
+            history = {item.date: item for item in await client.history(lat, lng, first, last)}
+        except WeatherError:
+            history = {}
         for wanted in typical_dates:
-            past = history.get(same_day_last_year(wanted))
+            past = history.get(reference_dates[wanted])
             if past is not None:
-                by_date[wanted] = (past, "typical")
+                by_date[wanted] = (past, "historical_reference")
 
     days: list[DayWeather] = []
     for day in itinerary.days:
         found = by_date.get(dates[day.id])
         if found is None:
+            days.append(
+                DayWeather(
+                    day_id=day.id,
+                    day_number=day.day_number,
+                    date=dates[day.id],
+                    source="unavailable",
+                    summary="Weather unavailable",
+                    kind="unknown",
+                    temp_max=None,
+                    temp_min=None,
+                    precipitation_mm=None,
+                    precipitation_probability=None,
+                    wet=False,
+                    outdoor_stops=outdoor_stops(day.stops),
+                )
+            )
             continue
         weather, source = found
         summary, kind = describe(weather.code)
@@ -111,6 +149,7 @@ async def trip_weather(
                 day_number=day.day_number,
                 date=dates[day.id],
                 source=source,  # type: ignore[arg-type]
+                reference_date=reference_dates.get(dates[day.id]),
                 summary=summary,
                 kind=kind,
                 temp_max=weather.temp_max,
@@ -123,10 +162,9 @@ async def trip_weather(
             )
         )
     logger.info(
-        "weather for %r: %d forecast day(s), %d typical day(s)",
-        itinerary.destination,
+        "weather: %d forecast day(s), %d historical day(s)",
         sum(d.source == "forecast" for d in days),
-        sum(d.source == "typical" for d in days),
+        sum(d.source == "historical_reference" for d in days),
     )
     return TripWeather(
         destination=itinerary.destination, days=days, suggestion=build_suggestion(days)

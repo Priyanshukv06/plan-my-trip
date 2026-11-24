@@ -2,7 +2,7 @@
 
 from typing import Literal
 
-WeatherKind = Literal["clear", "cloudy", "fog", "drizzle", "rain", "snow", "storm"]
+WeatherKind = Literal["clear", "cloudy", "fog", "drizzle", "rain", "snow", "storm", "unknown"]
 
 _CODES: dict[int, tuple[str, WeatherKind]] = {
     0: ("Clear sky", "clear"),
@@ -38,5 +38,5 @@ _CODES: dict[int, tuple[str, WeatherKind]] = {
 
 def describe(code: int | None) -> tuple[str, WeatherKind]:
     if code is None:
-        return ("Unknown", "cloudy")
-    return _CODES.get(code, ("Unknown", "cloudy"))
+        return ("Unknown", "unknown")
+    return _CODES.get(code, ("Unknown", "unknown"))

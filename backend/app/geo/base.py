@@ -20,6 +20,7 @@ class GeoArea:
     west: float
     north: float
     east: float
+    precision: str = "unknown"
 
     def expanded(self, fraction: float = 0.5, minimum_degrees: float = 0.3) -> "GeoArea":
         """A larger box around the same center, so nearby day trips still count as inside."""
@@ -34,7 +35,7 @@ class GeoArea:
         )
 
     def cache_key(self) -> str:
-        return f"{self.south:.1f},{self.west:.1f},{self.north:.1f},{self.east:.1f}"
+        return f"{self.south:.5f},{self.west:.5f},{self.north:.5f},{self.east:.5f}"
 
 
 def distance_km(a: GeoPoint, b: GeoPoint) -> float:
@@ -44,7 +45,7 @@ def distance_km(a: GeoPoint, b: GeoPoint) -> float:
         math.sin((lat2 - lat1) / 2) ** 2
         + math.cos(lat1) * math.cos(lat2) * math.sin((lng2 - lng1) / 2) ** 2
     )
-    return 2 * 6371.0 * math.asin(math.sqrt(h))
+    return 2 * 6371.0 * math.asin(math.sqrt(min(1.0, max(0.0, h))))
 
 
 class GeocodeError(Exception):

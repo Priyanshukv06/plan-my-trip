@@ -30,9 +30,10 @@ class DayWeather(BaseModel):
     day_number: int
     date: date
     # forecast = real forecast for that date; typical = same date last year (a rough guide)
-    source: Literal["forecast", "typical"]
+    source: Literal["forecast", "historical_reference", "unavailable"]
+    reference_date: date | None = None
     summary: str
-    kind: Literal["clear", "cloudy", "fog", "drizzle", "rain", "snow", "storm"]
+    kind: Literal["clear", "cloudy", "fog", "drizzle", "rain", "snow", "storm", "unknown"]
     temp_max: float | None
     temp_min: float | None
     precipitation_mm: float | None

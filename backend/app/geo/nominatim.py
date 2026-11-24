@@ -7,6 +7,7 @@ All three are enforced here and in `CachedGeocoder`.
 
 import asyncio
 import logging
+import math
 import time
 from collections.abc import Awaitable, Callable
 from typing import Any
@@ -43,12 +44,25 @@ class RateLimiter:
 
 def parse_result(item: dict[str, Any]) -> GeoArea:
     south, north, west, east = (float(v) for v in item["boundingbox"])
+    lat, lng = float(item["lat"]), float(item["lon"])
+    if not all(math.isfinite(v) for v in (lat, lng, south, north, west, east)) or not (
+        -90 <= south <= north <= 90
+        and -180 <= west <= east <= 180
+        and -90 <= lat <= 90
+        and -180 <= lng <= 180
+    ):
+        raise ValueError("invalid geocoder coordinates")
     return GeoArea(
         center=GeoPoint(lat=float(item["lat"]), lng=float(item["lon"])),
         south=south,
         west=west,
         north=north,
         east=east,
+        precision="area"
+        if item.get("class") in {"boundary", "place"}
+        or item.get("addresstype")
+        in {"city", "town", "suburb", "neighbourhood", "country", "state", "county"}
+        else "place",
     )
 
 

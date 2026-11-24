@@ -10,6 +10,7 @@ Restricting results to the destination's area is what stops "Old Town" matching 
 Events: area (destination box or None) -> point (one per stop, coords or None) -> done.
 """
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import dataclass
@@ -34,6 +35,8 @@ class LocateEvent:
     area: GeoArea | None = None
     found: int = 0
     missing: int = 0
+    skipped: int = 0
+    status: str = "unresolved"
 
 
 @runtime_checkable
@@ -63,7 +66,11 @@ async def _nearby_unbounded(geocoder: Geocoder, stop: Stop, area: GeoArea) -> Ge
     can still never land in another country."""
     query = stop.location.strip() or stop.title.strip()
     result = await geocoder.search(query) if query else None
-    if result is None or distance_km(result.center, area.center) > MAX_DISTANCE_FROM_AREA_KM:
+    if (
+        result is None
+        or result.precision == "area"
+        or distance_km(result.center, area.center) > MAX_DISTANCE_FROM_AREA_KM
+    ):
         return None
     return result.center
 
@@ -73,44 +80,65 @@ async def _first_match(
 ) -> GeoPoint | None:
     for query in dict.fromkeys(q.strip() for q in queries if q.strip()):
         result = await geocoder.search(query, within=within)
-        if result is not None:
+        if result is not None and result.precision != "area":
             return result.center
     return None
 
 
 async def locate_itinerary(geocoder: Geocoder, itinerary: Itinerary) -> AsyncIterator[LocateEvent]:
+    deadline = asyncio.get_running_loop().time() + 120
     destination = itinerary.destination.strip()
     area: GeoArea | None = None
     try:
-        area = await geocoder.search(destination) if destination else None
-    except GeocodeError as exc:
-        logger.warning("could not geocode destination: %s", exc)
+        async with asyncio.timeout(12):
+            area = await geocoder.search(destination) if destination else None
+    except (GeocodeError, TimeoutError) as exc:
+        logger.warning("could not geocode destination: %s", type(exc).__name__)
     yield LocateEvent("area", area=area)
     within = area.expanded() if area else None
 
     found = missing = 0
-    stops = [stop for day in itinerary.days for stop in day.stops][:MAX_STOPS_PER_REQUEST]
+    all_stops = [stop for day in itinerary.days for stop in day.stops]
+    stops = all_stops[:MAX_STOPS_PER_REQUEST]
     if isinstance(geocoder, SupportsPrefetch):  # warm the cache with one DB round trip
-        await geocoder.prefetch(
-            [(query, within) for stop in stops for query in _queries(stop, destination)]
-        )
+        try:
+            async with asyncio.timeout(5):
+                await geocoder.prefetch(
+                    [(query, within) for stop in stops for query in _queries(stop, destination)]
+                )
+        except TimeoutError:
+            logger.warning("geocode prefetch timed out")
     for stop in stops:
         if stop.lat is not None and stop.lng is not None:  # already located earlier
             found += 1
-            yield LocateEvent("point", stop_id=stop.id, point=GeoPoint(stop.lat, stop.lng))
+            yield LocateEvent(
+                "point", stop_id=stop.id, point=GeoPoint(stop.lat, stop.lng), status="provided"
+            )
             continue
         try:
-            point = await _first_match(geocoder, _queries(stop, destination), within)
-            if point is None and area is not None:
-                point = await _nearby_unbounded(geocoder, stop, area)
-        except GeocodeError as exc:
-            logger.warning("geocoding failed for stop %s: %s", stop.id, exc)
+            async with asyncio.timeout(
+                min(12, max(0, deadline - asyncio.get_running_loop().time()))
+            ):
+                point = (
+                    await _first_match(geocoder, _queries(stop, destination), within)
+                    if area
+                    else None
+                )
+                if point is None and area is not None:
+                    point = await _nearby_unbounded(geocoder, stop, area)
+        except (GeocodeError, TimeoutError) as exc:
+            logger.warning("geocoding failed: %s", type(exc).__name__)
             point = None
         if point is None:
             missing += 1
         else:
             found += 1
-        yield LocateEvent("point", stop_id=stop.id, point=point)
+        yield LocateEvent(
+            "point", stop_id=stop.id, point=point, status="approximate" if point else "unresolved"
+        )
 
-    logger.info("located %d/%d stops for %r", found, found + missing, destination)
-    yield LocateEvent("done", found=found, missing=missing)
+    skipped = len(all_stops) - len(stops)
+    for stop in all_stops[len(stops) :]:
+        yield LocateEvent("point", stop_id=stop.id, status="skipped")
+    logger.info("located %d/%d stops; skipped=%d", found, len(all_stops), skipped)
+    yield LocateEvent("done", found=found, missing=missing + skipped, skipped=skipped)

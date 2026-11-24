@@ -38,11 +38,12 @@ def format_event(event: LocateEvent) -> str:
         point = event.point
         data = {
             "stop_id": event.stop_id,
+            "status": event.status,
             "lat": point.lat if point else None,
             "lng": point.lng if point else None,
         }
     else:
-        data = {"found": event.found, "missing": event.missing}
+        data = {"found": event.found, "missing": event.missing, "skipped": event.skipped}
     return f"event: {event.kind}\ndata: {json.dumps(data)}\n\n"
 
 
