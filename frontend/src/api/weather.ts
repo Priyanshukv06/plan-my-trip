@@ -25,6 +25,7 @@ const ICONS: Record<DayWeather["kind"], string> = {
   rain: "🌧️",
   snow: "❄️",
   storm: "⛈️",
+  unknown: "❔",
 };
 
 /** Short badge text, e.g. "🌧️ Light rain · 98% · 12–20°C (forecast)". */
@@ -36,5 +37,6 @@ export function weatherLabel(day: DayWeather): string {
   if (day.temp_min != null && day.temp_max != null) {
     parts.push(`${Math.round(day.temp_min)}–${Math.round(day.temp_max)}°C`);
   }
-  return `${parts.join(" · ")} (${day.source === "forecast" ? "forecast" : "typical, last year"})`;
+  const source = day.source === "forecast" ? "forecast" : day.source === "unavailable" ? "unavailable" : `historical reference${day.reference_date ? `, ${day.reference_date}` : ""}`;
+  return `${parts.join(" · ")} (${source})`;
 }

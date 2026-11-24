@@ -198,7 +198,7 @@ export function useTripPlanner() {
       if (current.days.length === 0) return;
       const { signal, isCurrent } = begin();
       dispatch({ type: "refine-start" });
-      const result = await refineItinerary(current, instruction, signal);
+      const result = await refineItinerary(current, instruction, signal, state.lastRequest?.preferences);
       if (!isCurrent()) return;
       if (result.ok) {
         dispatch({ type: "refine-success", itinerary: result.data });

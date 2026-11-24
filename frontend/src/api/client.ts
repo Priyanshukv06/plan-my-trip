@@ -111,6 +111,7 @@ export function linkedController(outer: AbortSignal): [AbortController, () => vo
   const controller = new AbortController();
   const forward = () => controller.abort();
   outer.addEventListener("abort", forward);
+  if (outer.aborted) controller.abort();
   return [controller, () => outer.removeEventListener("abort", forward)];
 }
 

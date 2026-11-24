@@ -119,6 +119,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Ready */
+        get: operations["ready_api_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/trips": {
         parameters: {
             query?: never;
@@ -150,6 +167,24 @@ export interface paths {
         get: operations["get_api_trips__slug__get"];
         put?: never;
         post?: never;
+        /** Delete */
+        delete: operations["delete_api_trips__slug__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/trips/{slug}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke */
+        post: operations["revoke_api_trips__slug__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -181,6 +216,24 @@ export interface components {
          * @enum {string}
          */
         BudgetLevel: "budget" | "moderate" | "luxury";
+        /** CreatedTrip */
+        CreatedTrip: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            itinerary: components["schemas"]["Itinerary"];
+            /** Management Token */
+            management_token: string;
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
+            /** Slug */
+            slug: string;
+        };
         /** Day */
         Day: {
             /** Day Number */
@@ -215,18 +268,20 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "clear" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm";
+            kind: "clear" | "cloudy" | "fog" | "drizzle" | "rain" | "snow" | "storm" | "unknown";
             /** Outdoor Stops */
             outdoor_stops: string[];
             /** Precipitation Mm */
             precipitation_mm: number | null;
             /** Precipitation Probability */
             precipitation_probability: number | null;
+            /** Reference Date */
+            reference_date?: string | null;
             /**
              * Source
              * @enum {string}
              */
-            source: "forecast" | "typical";
+            source: "forecast" | "historical_reference" | "unavailable";
             /** Summary */
             summary: string;
             /** Temp Max */
@@ -255,6 +310,11 @@ export interface components {
             message: string;
             /** Path */
             path: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
         };
         /**
          * Interest
@@ -302,14 +362,22 @@ export interface components {
         Pace: "relaxed" | "balanced" | "packed";
         /** RefineRequest */
         RefineRequest: {
+            /**
+             * Allow Day Count Change
+             * @default false
+             */
+            allow_day_count_change: boolean;
             /** Instruction */
             instruction: string;
             itinerary: components["schemas"]["Itinerary"];
+            preferences?: components["schemas"]["StoredTripPreferences"] | null;
+            /** Target Day Id */
+            target_day_id?: string | null;
         };
         /** SaveTripRequest */
         SaveTripRequest: {
             itinerary: components["schemas"]["Itinerary"];
-            request?: components["schemas"]["TripRequest"] | null;
+            request?: components["schemas"]["StoredTripRequest"] | null;
         };
         /** SavedTrip */
         SavedTrip: {
@@ -319,6 +387,11 @@ export interface components {
              */
             created_at: string;
             itinerary: components["schemas"]["Itinerary"];
+            /**
+             * Schema Version
+             * @default 1
+             */
+            schema_version: number;
             /** Slug */
             slug: string;
         };
@@ -364,6 +437,24 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** StoredTripPreferences */
+        StoredTripPreferences: {
+            budget?: components["schemas"]["BudgetLevel"] | null;
+            /** Days */
+            days?: number | null;
+            /** Interests */
+            interests?: components["schemas"]["Interest"][];
+            pace?: components["schemas"]["Pace"] | null;
+            /** Start Date */
+            start_date?: string | null;
+            travelers?: components["schemas"]["Travelers"] | null;
+        };
+        /** StoredTripRequest */
+        StoredTripRequest: {
+            /** Description */
+            description: string;
+            preferences?: components["schemas"]["StoredTripPreferences"];
+        };
         /**
          * Travelers
          * @enum {string}
@@ -398,6 +489,19 @@ export interface components {
             destination: string;
             /** Suggestion */
             suggestion: string | null;
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
         /** WeatherRequest */
         WeatherRequest: {
@@ -461,6 +565,33 @@ export interface operations {
                     "application/json": components["schemas"]["Itinerary"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Timeout */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {
@@ -472,6 +603,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -563,6 +703,33 @@ export interface operations {
                     "application/json": components["schemas"]["Itinerary"];
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Timeout */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {
@@ -574,6 +741,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -632,6 +808,33 @@ export interface operations {
                     "text/event-stream": string;
                 };
             };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Request Timeout */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description Unprocessable Content */
             422: {
                 headers: {
@@ -643,6 +846,15 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -730,10 +942,33 @@ export interface operations {
             };
         };
     };
-    save_api_trips_post: {
+    ready_api_ready_get: {
         parameters: {
             query?: never;
             header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    save_api_trips_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+                "idempotency-key"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -749,7 +984,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SavedTrip"];
+                    "application/json": components["schemas"]["CreatedTrip"];
                 };
             };
             /** @description Unprocessable Content */
@@ -817,6 +1052,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_api_trips__slug__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_api_trips__slug__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

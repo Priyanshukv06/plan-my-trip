@@ -18,8 +18,8 @@ const base: DayWeather = {
 
 test("labels forecast and typical days differently", () => {
   expect(weatherLabel(base)).toBe("☀️ Clear sky · 12–20°C (forecast)");
-  expect(weatherLabel({ ...base, source: "typical", precipitation_probability: null })).toBe(
-    "☀️ Clear sky · 12–20°C (typical, last year)",
+  expect(weatherLabel({ ...base, source: "historical_reference", precipitation_probability: null })).toBe(
+    "☀️ Clear sky · 12–20°C (historical reference)",
   );
 });
 

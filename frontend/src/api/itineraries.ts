@@ -19,8 +19,8 @@ export function generateItinerary(request: TripRequest, signal: AbortSignal) {
 }
 
 /** POST /api/itineraries/refine: send the plan as the user sees it plus one instruction. */
-export function refineItinerary(itinerary: Itinerary, instruction: string, signal: AbortSignal) {
-  return postJson("/api/itineraries/refine", { itinerary, instruction }, { signal, isValid: looksLikeItinerary });
+export function refineItinerary(itinerary: Itinerary, instruction: string, signal: AbortSignal, preferences?: TripRequest["preferences"]) {
+  return postJson("/api/itineraries/refine", { itinerary, instruction, ...(preferences ? { preferences } : {}) }, { signal, isValid: looksLikeItinerary });
 }
 
 export type StreamUpdate = { type: "start" } | { type: "day"; day: Day } | { type: "retry" };
