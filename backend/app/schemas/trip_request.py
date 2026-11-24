@@ -1,10 +1,17 @@
 """What the browser sends when asking for a new itinerary."""
 
-from datetime import date
+from datetime import date, timedelta
 from enum import StrEnum
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationInfo,
+    field_validator,
+)
 
 MAX_DESCRIPTION_LENGTH = 2000
 MIN_TRIP_DAYS = 1
@@ -63,9 +70,13 @@ class TripPreferences(BaseModel):
 
     @field_validator("start_date")
     @classmethod
-    def start_date_not_in_past(cls, value: date | None) -> date | None:
-        if value is not None and value < date.today():
+    def start_date_not_in_past(cls, value: date | None, info: ValidationInfo) -> date | None:
+        if info.context and info.context.get("historical"):
+            return value
+        if value is not None and value < date.today() - timedelta(days=1):
             raise ValueError("start_date cannot be in the past")
+        if value is not None and value > date.today() + timedelta(days=730):
+            raise ValueError("start_date is too far in the future")
         return value
 
 
@@ -80,3 +91,14 @@ class TripRequest(BaseModel):
 
     description: TripDescription
     preferences: TripPreferences = Field(default_factory=TripPreferences)
+
+
+class StoredTripPreferences(TripPreferences):
+    @field_validator("start_date")
+    @classmethod
+    def start_date_not_in_past(cls, value: date | None, info: ValidationInfo) -> date | None:
+        return value
+
+
+class StoredTripRequest(TripRequest):
+    preferences: StoredTripPreferences = Field(default_factory=StoredTripPreferences)

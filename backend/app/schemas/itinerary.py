@@ -15,7 +15,14 @@
 import math
 from typing import Annotated, Any, Literal, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 
 StopCategory = Literal[
     "sight",
@@ -132,6 +139,12 @@ class Stop(BaseModel):
     lat: float | None = Field(default=None, ge=-90, le=90)
     lng: float | None = Field(default=None, ge=-180, le=180)
 
+    @model_validator(mode="after")
+    def coordinate_pair(self) -> "Stop":
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("lat and lng must be supplied together")
+        return self
+
 
 class Day(BaseModel):
     id: Annotated[str, StringConstraints(min_length=1, max_length=40)]
@@ -151,6 +164,14 @@ class Budget(BaseModel):
     items: list[BudgetItem] = Field(min_length=1, max_length=MAX_BUDGET_ITEMS)
     total: float = Field(ge=0, allow_inf_nan=False)
 
+    @model_validator(mode="after")
+    def computed_total(self) -> "Budget":
+        total = round(sum(item.amount for item in self.items), 2)
+        if not math.isfinite(total):
+            raise ValueError("budget total is too large")
+        self.total = total
+        return self
+
 
 class Itinerary(BaseModel):
     title: ShortText = ""
@@ -161,6 +182,15 @@ class Itinerary(BaseModel):
     packing_list: list[ShortText] = Field(max_length=MAX_PACKING_ITEMS)
     tips: list[LongText] = Field(max_length=MAX_TIPS)
     days: list[Day] = Field(min_length=1, max_length=MAX_DAYS)
+
+    @model_validator(mode="after")
+    def consistent_identity(self) -> "Itinerary":
+        if [day.day_number for day in self.days] != list(range(1, len(self.days) + 1)):
+            raise ValueError("day numbers must be consecutive and ordered from 1")
+        ids = [day.id for day in self.days] + [s.id for d in self.days for s in d.stops]
+        if len(ids) != len(set(ids)):
+            raise ValueError("day and stop ids must be unique")
+        return self
 
 
 # ---------------------------------------------------------------------------
@@ -180,7 +210,7 @@ def _clean_list(items: list[str], limit: int, max_items: int) -> list[str]:
 
 def _finalize_budget(draft: BudgetDraft) -> Budget | None:
     currency = draft.currency.strip().upper()
-    if len(currency) != 3 or not currency.isalpha():
+    if len(currency) != 3 or not currency.isascii() or not currency.isalpha():
         return None
     items = [
         BudgetItem(label=_clip(item.label, SHORT_TEXT), amount=round(item.amount, 2))

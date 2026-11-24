@@ -59,7 +59,12 @@ class GeminiProvider:
         # just delays the fallback to another model.
         self._first_chunk_timeout = first_chunk_timeout_seconds or timeout_seconds
         self._max_output_tokens = max_output_tokens
-        self._client = client or genai.Client(api_key=api_key)
+        self._client = client or genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(attempts=1),
+            ),
+        )
 
     def _error(self, kind: LLMErrorKind, message: str) -> LLMError:
         return LLMError(kind, f"[{self.name}:{self.model}] {message}", provider=self.name)
@@ -70,9 +75,9 @@ class GeminiProvider:
         if isinstance(exc, TimeoutError):
             return self._error(LLMErrorKind.TIMEOUT, f"no answer in {self._timeout_seconds}s")
         if isinstance(exc, errors.APIError):
-            return self._error(kind_for_status(exc.code), f"API error {exc.code}: {exc}")
+            return self._error(kind_for_status(exc.code), f"API error {exc.code}")
         # Network failures surface as various transport exceptions.
-        return self._error(LLMErrorKind.UPSTREAM, f"request failed: {exc!r}")
+        return self._error(LLMErrorKind.UPSTREAM, f"request failed: {type(exc).__name__}")
 
     def _config(
         self, prompt: Prompt, response_model: type[BaseModel]
@@ -106,6 +111,7 @@ class GeminiProvider:
             model=self.model,
             latency_ms=round((time.perf_counter() - started) * 1000),
             usage=_usage(response.usage_metadata),
+            usage_known=response.usage_metadata is not None,
             finish_reason=finish_reason,
         )
 
@@ -115,6 +121,8 @@ class GeminiProvider:
         started = time.perf_counter()
         parts: list[str] = []
         usage, finish_reason = LLMUsage(), ""
+        iterator = None
+        usage_known = False
         try:
             # A short limit for the first chunk, then the normal limit for every gap between
             # chunks: a stuck model fails fast, a long healthy stream keeps going.
@@ -137,6 +145,7 @@ class GeminiProvider:
                     except StopAsyncIteration:
                         break
                 if chunk.usage_metadata is not None:
+                    usage_known = True
                     usage = _usage(chunk.usage_metadata)
                 finish_reason = _finish_reason(chunk) or finish_reason
                 if chunk.text:
@@ -144,6 +153,10 @@ class GeminiProvider:
                     yield chunk.text
         except Exception as exc:
             raise self._translate(exc) from exc
+        finally:
+            close = getattr(iterator, "aclose", None)
+            if close is not None:
+                await close()
 
         text = "".join(parts)
         if not text.strip():
@@ -154,5 +167,9 @@ class GeminiProvider:
             model=self.model,
             latency_ms=round((time.perf_counter() - started) * 1000),
             usage=usage,
+            usage_known=usage_known,
             finish_reason=finish_reason,
         )
+
+    async def aclose(self) -> None:
+        await self._client.aio.aclose()

@@ -14,12 +14,13 @@ endpoint. Day previews use the same per-day rules, so numbering matches the fina
 import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
-from dataclasses import dataclass
+from contextlib import aclosing
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from pydantic import ValidationError
 
-from app.llm.base import LLMError, LLMErrorKind, LLMProvider, LLMResult
+from app.llm.base import LLMError, LLMErrorKind, LLMProvider, LLMResult, LLMUsage
 from app.llm.prompts import Prompt
 from app.schemas.itinerary import (
     Day,
@@ -30,7 +31,13 @@ from app.schemas.itinerary import (
     finalize_day,
     parse_llm_itinerary,
 )
-from app.services.itinerary_service import MAX_ATTEMPTS, InvalidLLMResponseError
+from app.services.itinerary_service import (
+    MAX_ATTEMPTS,
+    InvalidLLMResponseError,
+    repair_prompt,
+    safe_validation_error,
+    validate_days,
+)
 from app.streaming.day_scanner import DayScanner
 
 logger = logging.getLogger(__name__)
@@ -62,6 +69,7 @@ async def stream_itinerary(
     provider: LLMProvider,
     prompt: Prompt,
     *,
+    expected_days: int | None = None,
     task: str = "stream",
     budget: float = STREAM_BUDGET_SECONDS,
     is_disconnected: Callable[[], Awaitable[bool]] | None = None,
@@ -70,6 +78,7 @@ async def stream_itinerary(
     deadline = loop.time() + budget
     started = False
     last_error = ""
+    usage = LLMUsage()
 
     try:
         for attempt in range(1, MAX_ATTEMPTS + 1):
@@ -79,30 +88,37 @@ async def stream_itinerary(
             day_count = 0
             result: LLMResult | None = None
 
-            async for item in provider.stream_json(prompt, ItineraryDraft):
-                if loop.time() > deadline:
-                    raise LLMError(LLMErrorKind.TIMEOUT, f"{task}: budget of {budget}s used up")
-                if is_disconnected is not None and await is_disconnected():
-                    logger.info("%s: client disconnected, stopping LLM stream", task)
-                    return
-                if isinstance(item, LLMResult):
-                    result = item
-                    continue
-                if not started:
-                    started = True
-                    yield StreamEvent("start")
-                for raw_day in scanner.feed(item):
-                    day = _preview_day(raw_day, day_count + 1)
-                    if day is not None:
-                        day_count += 1
-                        yield StreamEvent("day", day)
+            async with aclosing(provider.stream_json(prompt, ItineraryDraft)) as upstream:
+                while True:
+                    try:
+                        item = await next_item(upstream, deadline, is_disconnected)
+                    except StopAsyncIteration:
+                        break
+                    if isinstance(item, LLMResult):
+                        result = item
+                        usage = LLMUsage(
+                            usage.input_tokens + item.usage.input_tokens,
+                            usage.output_tokens + item.usage.output_tokens,
+                            usage.thinking_tokens + item.usage.thinking_tokens,
+                        )
+                        continue
+                    if not started:
+                        started = True
+                        yield StreamEvent("start")
+                    for raw_day in scanner.feed(item):
+                        day = _preview_day(raw_day, day_count + 1)
+                        if day is not None:
+                            day_count += 1
+                            yield StreamEvent("day", day)
 
             if result is None:
                 raise LLMError(LLMErrorKind.UPSTREAM, f"{task}: stream ended without a result")
             try:
                 itinerary = parse_llm_itinerary(result.text)
+                validate_days(itinerary, expected_days)
             except (ValidationError, ItineraryValidationError) as exc:
-                last_error = str(exc).splitlines()[0]
+                last_error = safe_validation_error(exc)
+                prompt = repair_prompt(prompt, last_error)
                 logger.warning(
                     "%s: invalid LLM output (attempt %d/%d, model=%s, finish=%s): %s",
                     task,
@@ -110,7 +126,7 @@ async def stream_itinerary(
                     MAX_ATTEMPTS,
                     result.model,
                     result.finish_reason,
-                    exc,
+                    last_error,
                 )
                 continue
             logger.info(
@@ -122,8 +138,36 @@ async def stream_itinerary(
                 result.usage.input_tokens,
                 result.usage.output_tokens,
             )
-            yield StreamEvent("done", itinerary, result=result, attempts=attempt)
+            yield StreamEvent(
+                "done", itinerary, result=replace(result, usage=usage), attempts=attempt
+            )
             return
         yield StreamEvent("error", InvalidLLMResponseError(MAX_ATTEMPTS, last_error))
-    except LLMError as exc:
+    except ClientDisconnected:
+        return
+    except TimeoutError:
+        yield StreamEvent("error", LLMError(LLMErrorKind.TIMEOUT, "stream deadline exceeded"))
+    except Exception as exc:
         yield StreamEvent("error", exc)
+
+
+class ClientDisconnected(Exception):
+    pass
+
+
+async def next_item(iterator, deadline, disconnected):
+    task = asyncio.create_task(anext(iterator))
+    try:
+        while True:
+            remaining = deadline - asyncio.get_running_loop().time()
+            if remaining <= 0:
+                raise TimeoutError
+            if disconnected is not None and await disconnected():
+                raise ClientDisconnected
+            done, _ = await asyncio.wait({task}, timeout=min(0.25, remaining))
+            if done:
+                return task.result()
+    finally:
+        if not task.done():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)

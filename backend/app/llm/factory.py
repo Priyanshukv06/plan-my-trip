@@ -1,18 +1,15 @@
 """Chooses the LLM provider from settings. Adding a provider = one new adapter + one branch."""
 
-from functools import cache
-
 from app.config import Settings
 from app.llm.base import LLMError, LLMErrorKind, LLMProvider
 from app.llm.fallback import FallbackProvider
 from app.llm.gemini import GeminiProvider
 
 
-@cache
 def _gemini(
     api_key: str, model: str, timeout: float, first_chunk_timeout: float, max_tokens: int
 ) -> GeminiProvider:
-    # Cached so the SDK client (and its connection pool) is created once per config.
+    # The application owns and closes its provider and connection pools.
     return GeminiProvider(
         api_key=api_key,
         model=model,

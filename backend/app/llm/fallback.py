@@ -6,6 +6,7 @@ because it only relies on the `LLMProvider` interface and `LLMError.kind`.
 
 import logging
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 
 from pydantic import BaseModel
 
@@ -26,6 +27,12 @@ FALLBACK_KINDS = frozenset(
 
 
 class FallbackProvider:
+    async def aclose(self):
+        for provider in self._providers:
+            close = getattr(provider, "aclose", None)
+            if close:
+                await close()
+
     def __init__(self, providers: list[LLMProvider]) -> None:
         if not providers:
             raise ValueError("FallbackProvider needs at least one provider")
@@ -37,6 +44,11 @@ class FallbackProvider:
         if exc.kind not in FALLBACK_KINDS or index + 1 == len(self._providers):
             return False
         current, nxt = self._providers[index], self._providers[index + 1]
+        from app.services.usage import current_ledger
+
+        ledger = current_ledger.get()
+        if ledger is not None:
+            ledger.fallbacks += 1
         logger.warning(
             "%s:%s failed (%s), falling back to %s:%s",
             current.name,
@@ -62,9 +74,10 @@ class FallbackProvider:
         for index, provider in enumerate(self._providers):
             started = False
             try:
-                async for item in provider.stream_json(prompt, response_model):
-                    started = True
-                    yield item
+                async with aclosing(provider.stream_json(prompt, response_model)) as stream:
+                    async for item in stream:
+                        started = True
+                        yield item
                 return
             except LLMError as exc:
                 # Once text has reached the caller it can't be taken back, so switching

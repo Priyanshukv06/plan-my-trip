@@ -44,6 +44,7 @@ class LLMResult:
     latency_ms: int
     usage: LLMUsage = field(default_factory=LLMUsage)
     finish_reason: str = ""
+    usage_known: bool = True
 
 
 class LLMProvider(Protocol):
