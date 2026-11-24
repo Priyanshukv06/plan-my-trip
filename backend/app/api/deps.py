@@ -13,12 +13,34 @@ from app.weather.open_meteo import OpenMeteoClient
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 
 
-def get_llm_provider(settings: SettingsDep) -> LLMProvider:
+async def get_llm_provider(settings: SettingsDep, request: Request) -> LLMProvider:
     # Raises LLMError(NOT_CONFIGURED) -> 503 via the error handler.
-    return build_provider(settings)
+    if request.app.state.llm is None:
+        request.app.state.llm = build_provider(settings)
+    return request.app.state.llm
 
 
 ProviderDep = Annotated[LLMProvider, Depends(get_llm_provider)]
+
+
+async def managed_provider(request: Request, provider: ProviderDep):
+    from app.limits import RateLimitExceededError
+    from app.services.usage import AttemptLedger, current_ledger
+
+    capacity = request.app.state.capacity
+    if capacity.active >= capacity.settings.llm_max_concurrent:
+        raise RateLimitExceededError(5, "concurrency")
+    capacity.active += 1
+    ledger = AttemptLedger(capacity, get_optional_db(request))
+    token = current_ledger.set(ledger)
+    try:
+        yield ledger.wrap(provider)
+    finally:
+        current_ledger.reset(token)
+        capacity.active -= 1
+
+
+ManagedProviderDep = Annotated[LLMProvider, Depends(managed_provider)]
 
 
 class DatabaseUnavailableError(Exception):
@@ -40,7 +62,7 @@ OptionalDbDep = Annotated[Database | None, Depends(get_optional_db)]
 DbDep = Annotated[Database, Depends(get_db)]
 
 
-def get_geocoder(request: Request, settings: SettingsDep) -> Geocoder:
+async def get_geocoder(request: Request, settings: SettingsDep) -> Geocoder:
     geocoder = getattr(request.app.state, "geocoder", None)
     if geocoder is None:  # created lazily so it also works without the lifespan (scripts)
         geocoder = build_geocoder(settings, getattr(request.app.state, "db", None))
@@ -55,16 +77,16 @@ def client_key(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
-def limit_llm(request: Request) -> None:
+async def limit_llm(request: Request) -> None:
     """Dependency for endpoints that call the LLM (raises RateLimitExceededError -> 429)."""
     request.app.state.limits.check_llm(client_key(request))
 
 
-def limit_other(request: Request) -> None:
+async def limit_other(request: Request) -> None:
     request.app.state.limits.check_other(client_key(request))
 
 
-def get_weather_client(request: Request) -> OpenMeteoClient:
+async def get_weather_client(request: Request) -> OpenMeteoClient:
     client = getattr(request.app.state, "weather", None)
     if client is None:
         client = OpenMeteoClient()

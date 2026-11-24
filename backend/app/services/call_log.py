@@ -12,7 +12,9 @@ from app.db.database import Database
 from app.db.models import LLMCall
 from app.db.repository import add_llm_call
 from app.llm.base import LLMError, LLMResult
+from app.observability import request_id
 from app.services.itinerary_service import InvalidLLMResponseError
+from app.services.usage import current_ledger
 
 logger = logging.getLogger(__name__)
 
@@ -79,6 +81,9 @@ class CallOutcome:
 
     def to_row(self) -> LLMCall:
         usage = self.result.usage if self.result else None
+        ledger = current_ledger.get()
+        if ledger is not None:
+            usage = ledger.usage
         return LLMCall(
             task=self.task,
             provider=self.provider,
@@ -86,11 +91,16 @@ class CallOutcome:
             prompt_version=self.prompt_version,
             status=self.status,
             error_kind=self.error_kind,
-            attempts=self.attempts,
+            attempts=ledger.attempts if ledger else self.attempts,
             latency_ms=self.latency_ms,
             input_tokens=usage.input_tokens if usage else 0,
             output_tokens=usage.output_tokens if usage else 0,
             thinking_tokens=usage.thinking_tokens if usage else 0,
+            request_id=request_id.get() if request_id.get() != "-" else None,
+            fallback_count=ledger.fallbacks if ledger else 0,
+            usage_complete=(ledger.attempts == ledger.completed)
+            if ledger
+            else self.result is not None,
         )
 
 
@@ -99,11 +109,14 @@ async def _write(db: Database, outcome: CallOutcome) -> None:
         async with db.background_lock:
             await add_llm_call(db, outcome.to_row())
     except Exception:
-        logger.warning("could not record LLM call", exc_info=True)
+        logger.warning("could not record LLM call")
 
 
 def record_call(db: Database | None, outcome: CallOutcome) -> None:
     if db is None:
+        return
+    if len(_pending) >= 128:
+        logger.warning("call log queue full; dropping telemetry")
         return
     task = asyncio.get_running_loop().create_task(_write(db, outcome))
     _pending.add(task)
@@ -113,4 +126,8 @@ def record_call(db: Database | None, outcome: CallOutcome) -> None:
 async def wait_for_pending_writes() -> None:
     """Used at shutdown and in tests."""
     if _pending:
-        await asyncio.gather(*_pending, return_exceptions=True)
+        tasks = list(_pending)
+        done, pending = await asyncio.wait(tasks, timeout=5)
+        for task in pending:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)

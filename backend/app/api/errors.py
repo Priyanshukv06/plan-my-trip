@@ -11,6 +11,8 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException
 
 from app.api.deps import DatabaseUnavailableError
 from app.geo.base import GeocodeError
@@ -56,7 +58,7 @@ _UNEXPECTED = (500, "internal_error", "Something went wrong on our side.")
 # Documented on routes so they appear in the OpenAPI spec (and generated frontend types).
 ERROR_RESPONSES: dict[int | str, dict[str, object]] = {
     status: {"model": ErrorResponse}
-    for status in sorted({422, *(entry[0] for entry in _LLM_ERRORS.values())})
+    for status in sorted({400, 408, 413, 422, 500, *(entry[0] for entry in _LLM_ERRORS.values())})
 }
 
 
@@ -64,13 +66,21 @@ def describe_error(exc: Exception) -> tuple[int, ErrorBody]:
     """Map a domain exception to (HTTP status, safe error body), logging the details."""
     if isinstance(exc, LLMError):
         status, code, message = _LLM_ERRORS[exc.kind]
-        logger.error("LLM call failed (%s): %s", exc.kind, exc.message)
+        logger.error("LLM call failed: kind=%s", exc.kind)
+    elif isinstance(exc, RateLimitExceededError):
+        status, code, message = (
+            429,
+            "too_many_requests",
+            "The planner has reached its capacity. Please try later.",
+        )
+    elif isinstance(exc, SQLAlchemyError):
+        status, code, message = 503, "storage_unavailable", "Storage is temporarily unavailable."
     elif isinstance(exc, InvalidLLMResponseError):
         status, code, message = _INVALID_OUTPUT
         logger.error("%s", exc)
     else:
         status, code, message = _UNEXPECTED
-        logger.exception("unexpected error", exc_info=exc)
+        logger.error("unexpected error: type=%s", type(exc).__name__)
     return status, ErrorBody(code=code, message=message)
 
 
@@ -87,6 +97,38 @@ class NotFoundError(Exception):
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    @app.exception_handler(Exception)
+    async def on_unexpected(_: Request, exc: Exception) -> JSONResponse:
+        return error_json(*describe_error(exc))
+
+    @app.exception_handler(SQLAlchemyError)
+    async def on_storage_error(_: Request, exc: SQLAlchemyError) -> JSONResponse:
+        logger.error("storage failed: type=%s", type(exc).__name__)
+        return error_json(
+            503,
+            ErrorBody(code="storage_unavailable", message="Storage is temporarily unavailable."),
+        )
+
+    @app.exception_handler(HTTPException)
+    async def on_http_error(_: Request, exc: HTTPException) -> JSONResponse:
+        response = error_json(
+            exc.status_code,
+            ErrorBody(
+                code={
+                    404: "not_found",
+                    405: "method_not_allowed",
+                    401: "unauthorized",
+                    409: "conflict",
+                }.get(exc.status_code, "invalid_request"),
+                message={
+                    401: "A valid management token is required.",
+                    409: "The request conflicts with an existing save.",
+                }.get(exc.status_code, "The request could not be processed."),
+            ),
+        )
+        response.headers.update(exc.headers or {})
+        return response
+
     @app.exception_handler(NotFoundError)
     async def on_not_found(_: Request, exc: NotFoundError) -> JSONResponse:
         return error_json(404, ErrorBody(code=exc.code, message=exc.message))
@@ -111,13 +153,13 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(WeatherError)
     async def on_weather_error(_: Request, exc: WeatherError) -> JSONResponse:
-        logger.error("weather lookup failed: %s", exc)
+        logger.error("weather lookup failed: type=%s", type(exc).__name__)
         body = ErrorBody(code="weather_unavailable", message="Weather data isn't available now.")
         return error_json(502, body)
 
     @app.exception_handler(GeocodeError)
     async def on_geocode_error(_: Request, exc: GeocodeError) -> JSONResponse:
-        logger.error("geocoding failed: %s", exc)
+        logger.error("geocoding failed: type=%s", type(exc).__name__)
         body = ErrorBody(code="weather_unavailable", message="Weather data isn't available now.")
         return error_json(502, body)
 
