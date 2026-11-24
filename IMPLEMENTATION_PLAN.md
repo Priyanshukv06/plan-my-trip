@@ -181,6 +181,14 @@ The eval exposed road trips failing to geocode (Iceland 14%); an unbounded-but-n
 - The eval harness script + report.
 - GitHub Actions: ruff, pytest, frontend typecheck + tests, and a check that the generated API types are up to date.
 
+### Backend hardening checkpoint — 24 November 2026
+
+The subsequent backend hardening work is implemented and locally verified. See
+[`backend/HARDENING.md`](backend/HARDENING.md) for current contracts, verification results,
+deployment constraints, recovery instructions, and the required `0003` migration.
+The earlier evaluation numbers above are historical; they are not a new evaluation
+of the hardened implementation. UI design and actual deployment remain separate work.
+
 ### P13: UI design
 - Choose the styling system (D10). Tokens, light/dark (follow the OS by default), responsive from 375 px, accessibility (focus ring, labels, `aria-live`, 44 px targets, reduced motion), drag-and-drop stop editing.
 
