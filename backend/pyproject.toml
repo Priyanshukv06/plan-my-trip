@@ -13,6 +13,7 @@ dependencies = [
     "asyncpg>=0.32,<1",
     "alembic>=1.20,<2",
     "httpx>=0.28,<1",
+    "opentelemetry-api>=1.45.2,<2",
 ]
 
 [project.optional-dependencies]
@@ -22,10 +23,12 @@ dev = [
     "httpx2>=2.16,<3",
     "ruff>=0.17,<1",
     "aiosqlite>=0.22,<1",
+    "pip-audit>=2.10,<3",
+    "setuptools>=84.1",
 ]
 
 [build-system]
-requires = ["setuptools>=75"]
+requires = ["setuptools>=84.1"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]

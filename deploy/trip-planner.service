@@ -1,0 +1,27 @@
+[Unit]
+Description=AI Trip Planner API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=trip-planner
+Group=trip-planner
+WorkingDirectory=/srv/trip-planner/backend
+EnvironmentFile=/etc/trip-planner.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONUNBUFFERED=1
+# One worker is intentional: Nominatim and HTTP admission limits are process-local.
+ExecStart=/srv/trip-planner/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers --forwarded-allow-ips 127.0.0.1 --timeout-graceful-shutdown 20 --no-access-log
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+StateDirectory=trip-planner
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target
