@@ -9,7 +9,7 @@ from app.config import Settings, get_settings
 from app.llm.base import LLMError, LLMErrorKind
 from app.llm.fake import FakeProvider
 from app.main import create_app
-from tests.factories import itinerary_json
+from tests.factories import day_payload, itinerary_json
 
 URL = "/api/itineraries/generate"
 
@@ -27,7 +27,7 @@ def client(fake: FakeProvider) -> TestClient:
 
 
 def test_generate_success(client: TestClient, fake: FakeProvider) -> None:
-    fake.queue(itinerary_json())
+    fake.queue(itinerary_json(days=[day_payload() for _ in range(3)]))
     response = client.post(URL, json={"description": "3 days in Kyoto", "preferences": {"days": 3}})
 
     assert response.status_code == 200

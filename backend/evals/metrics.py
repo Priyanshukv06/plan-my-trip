@@ -70,10 +70,17 @@ def score_geography(itinerary: Itinerary) -> dict[str, object]:
 
 def refine_kept_share(before: Itinerary, after: Itinerary, changed_day: int) -> float | None:
     """Share of stops on days the instruction did NOT mention that survive the refinement."""
+
+    def identity(day, index, stop):
+        return (day.day_number, index, stop.title.casefold(), stop.location.casefold(), stop.time)
+
     untouched = {
-        s.title.casefold() for d in before.days if d.day_number != changed_day for s in d.stops
+        identity(d, index, s)
+        for d in before.days
+        if d.day_number != changed_day
+        for index, s in enumerate(d.stops)
     }
     if not untouched:
         return None
-    remaining = {s.title.casefold() for d in after.days for s in d.stops}
+    remaining = {identity(d, index, s) for d in after.days for index, s in enumerate(d.stops)}
     return round(len(untouched & remaining) / len(untouched), 3)

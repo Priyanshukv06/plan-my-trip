@@ -32,11 +32,18 @@ def current_itinerary() -> dict:
 def test_refine_returns_updated_itinerary(client: TestClient, fake: FakeProvider) -> None:
     updated = itinerary_json(days=[day_payload(stops=[stop_payload(title="Tea ceremony")])])
     fake.queue(updated)
-    response = client.post(URL, json={"itinerary": current_itinerary(), "instruction": "Relax!"})
+    response = client.post(
+        URL,
+        json={
+            "itinerary": current_itinerary(),
+            "instruction": "Relax!",
+            "allow_day_count_change": True,
+        },
+    )
 
     assert response.status_code == 200
     assert response.json()["days"][0]["stops"][0]["title"] == "Tea ceremony"
-    assert response.json()["days"][0]["stops"][0]["id"] == "d1-s1"
+    assert response.json()["days"][0]["stops"][0]["id"] != "d1-s1"
     assert "<change_request>\nRelax!\n</change_request>" in fake.prompts[0].user
 
 

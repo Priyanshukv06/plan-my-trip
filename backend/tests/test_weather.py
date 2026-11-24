@@ -14,11 +14,17 @@ from app.services.weather import (
     trip_weather,
 )
 from app.weather.codes import describe
-from app.weather.open_meteo import OpenMeteoClient, WeatherError
+from app.weather.open_meteo import OpenMeteoClient, WeatherError, parse_daily
 from tests.factories import day_payload, itinerary_json, stop_payload
 
 TODAY = date(2026, 11, 1)
 KYOTO = GeoArea(GeoPoint(35.0, 135.75), south=34.9, west=135.6, north=35.1, east=135.9)
+
+
+@pytest.mark.parametrize("value", ["warm", float("nan"), float("inf"), True, {"bad": 1}])
+def test_invalid_upstream_weather_numbers_are_rejected(value):
+    with pytest.raises(WeatherError):
+        parse_daily({"daily": {"time": ["2026-11-01"], "temperature_2m_max": [value]}})
 
 
 class OneAreaGeocoder:
@@ -98,7 +104,7 @@ async def test_far_dates_use_last_years_weather_and_never_suggest() -> None:
     )
     weather = await trip_weather(OneAreaGeocoder(), client, trip(), start, today=TODAY)
 
-    assert [d.source for d in weather.days] == ["typical", "typical"]
+    assert [d.source for d in weather.days] == ["historical_reference", "historical_reference"]
     assert weather.days[0].date == start  # reported for the trip's date, not last year's
     assert not any(d.wet for d in weather.days)
     assert weather.suggestion is None
@@ -117,7 +123,7 @@ async def test_trip_crossing_the_forecast_horizon_mixes_both_sources() -> None:
 
     client, _ = open_meteo(handler)
     weather = await trip_weather(OneAreaGeocoder(), client, trip(3), start, today=TODAY)
-    assert [d.source for d in weather.days] == ["forecast", "forecast", "typical"]
+    assert [d.source for d in weather.days] == ["forecast", "forecast", "historical_reference"]
 
 
 async def test_unknown_destination() -> None:
@@ -131,8 +137,9 @@ async def test_unknown_destination() -> None:
 )
 async def test_open_meteo_failures_raise(response: httpx.Response) -> None:
     client, _ = open_meteo(lambda _: response)
-    with pytest.raises(WeatherError):
-        await trip_weather(OneAreaGeocoder(), client, trip(), TODAY, today=TODAY)
+    result = await trip_weather(OneAreaGeocoder(), client, trip(), TODAY, today=TODAY)
+    assert len(result.days) == 2
+    assert all(d.source == "unavailable" for d in result.days)
 
 
 def test_codes_and_leap_day() -> None:
@@ -167,7 +174,8 @@ def test_weather_endpoint_and_errors() -> None:
 
     down = make_client(OneAreaGeocoder(), lambda _: httpx.Response(503))
     response = down.post("/api/itineraries/weather", json=body)
-    assert (response.status_code, response.json()["error"]["code"]) == (502, "weather_unavailable")
+    assert response.status_code == 200
+    assert all(d["source"] == "unavailable" for d in response.json()["days"])
 
     past = {**body, "start_date": (date.today() - timedelta(days=5)).isoformat()}
     assert ok.post("/api/itineraries/weather", json=past).status_code == 422

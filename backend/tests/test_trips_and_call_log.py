@@ -100,7 +100,7 @@ async def test_generate_success_and_failure_are_logged(
 
     ok, failed = sorted(await calls(db), key=lambda c: c.status != "ok")
     assert (ok.task, ok.status, ok.attempts, ok.model) == ("generate", "ok", 2, "fake-1")
-    assert (ok.input_tokens, ok.output_tokens) == (10, 20)
+    assert (ok.input_tokens, ok.output_tokens) == (20, 40)
     assert ok.prompt_version == "v1"
     assert (failed.status, failed.error_kind) == ("error", "rate_limited")
 
@@ -138,11 +138,12 @@ async def test_stream_error_before_start_is_logged(
     assert (call.task, call.status, call.error_kind) == ("stream", "error", "timeout")
 
 
-async def test_a_broken_database_never_breaks_the_request(fake: FakeProvider) -> None:
+async def test_broken_budget_database_fails_closed_before_provider_call(fake: FakeProvider) -> None:
     broken = Database("sqlite://")  # no tables: every insert fails
     fake.queue(itinerary_json())
     async with await make_client(broken, fake) as client:
         response = await client.post("/api/itineraries/generate", json={"description": "x"})
     await wait_for_pending_writes()
-    assert response.status_code == 200
+    assert response.status_code == 503
+    assert fake.calls == []
     await broken.dispose()

@@ -48,9 +48,8 @@ def test_per_client_rejections_do_not_use_up_the_global_cap() -> None:
             limits.check_llm("a")
     limits.check_llm("b")
     limits.check_llm("c")
-    with pytest.raises(RateLimitExceededError) as info:
-        limits.check_llm("d")
-    assert info.value.scope == "daily_cap"
+    limits.check_llm("d")  # HTTP admission does not reserve provider budget.
+    assert limits.llm_global._count == 0
 
 
 def client_with(settings: Settings, fake: FakeProvider) -> TestClient:

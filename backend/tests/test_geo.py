@@ -35,7 +35,12 @@ async def test_nominatim_parses_result_and_sends_policy_headers() -> None:
 
     area = await nominatim(handler).search("Kyoto, Japan")
     assert area == GeoArea(
-        GeoPoint(35.01, 135.76), south=34.87, west=135.56, north=35.32, east=135.88
+        GeoPoint(35.01, 135.76),
+        south=34.87,
+        west=135.56,
+        north=35.32,
+        east=135.88,
+        precision="place",
     )
     request = seen[0]
     assert request.headers["user-agent"] == "trip-tests/1.0"

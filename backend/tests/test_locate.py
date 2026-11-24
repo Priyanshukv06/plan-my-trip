@@ -120,10 +120,15 @@ def test_locate_endpoint_streams_events() -> None:
     assert response.headers["content-type"].startswith("text/event-stream")
     text = response.text
     assert text.startswith('event: area\ndata: {"lat": 35.0')
-    assert 'event: point\ndata: {"stop_id": "d1-s1", "lat": 34.96, "lng": 135.77}' in text
+    assert (
+        'event: point\ndata: {"stop_id": "d1-s1", "status": "approximate", '
+        '"lat": 34.96, "lng": 135.77}' in text
+    )
     # Only the two "Fushimi Inari Shrine" stops are known to the scripted geocoder.
-    assert 'event: point\ndata: {"stop_id": "d1-s2", "lat": null, "lng": null}' in text
-    assert text.endswith('event: done\ndata: {"found": 2, "missing": 2}\n\n')
+    assert (
+        'event: point\ndata: {"stop_id": "d1-s2", "status": "unresolved", "lat": null, "lng": null}'
+    ) in text
+    assert text.endswith('event: done\ndata: {"found": 2, "missing": 2, "skipped": 0}\n\n')
     assert isinstance(httpx2.__name__, str)  # keep httpx2 import meaningful for test deps
 
 

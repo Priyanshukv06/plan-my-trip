@@ -11,6 +11,20 @@ permissions:
 jobs:
   backend:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: trip_test
+          POSTGRES_PASSWORD: ci_test_only
+          POSTGRES_DB: trip_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U trip_test -d trip_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://trip_test:ci_test_only@localhost:5432/trip_test
     defaults:
       run:
         working-directory: backend
@@ -20,16 +34,18 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - run: pip install -e ".[dev]"
+          cache-dependency-path: backend/requirements.lock
+      - run: pip install --require-hashes -r requirements.lock
       - name: Format
         run: ruff format --check .
       - name: Lint
         run: ruff check .
-      # No secrets in CI: every test uses the fake LLM, mocked HTTP and SQLite.
+      # No production secrets: fake providers plus disposable Postgres schemas.
       # This also checks frontend/openapi.json matches the API (test_openapi_up_to_date).
       - name: Tests
         run: pytest -q
+      - name: Dependency vulnerabilities
+        run: pip-audit --progress-spinner off
 
   frontend:
     runs-on: ubuntu-latest
@@ -44,6 +60,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Dependency vulnerabilities
+        run: npm audit --audit-level=high
       - name: Generated API types are up to date
         run: |
           npm run gen:api

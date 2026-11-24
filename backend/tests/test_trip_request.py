@@ -43,7 +43,7 @@ def test_invalid_descriptions_rejected(description: str) -> None:
         {"days": 15},
         {"travelers": "pets"},
         {"interests": ["skydiving"]},
-        {"start_date": (date.today() - timedelta(days=1)).isoformat()},
+        {"start_date": (date.today() - timedelta(days=2)).isoformat()},
         {"unknown_field": 1},
     ],
 )
