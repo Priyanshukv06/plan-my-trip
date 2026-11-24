@@ -1,0 +1,18 @@
+generate model=gemini-flash-lite-latest latency_ms=3381 attempts=1
+refine model=gemini-flash-lite-latest latency_ms=2726 attempts=1
+stream first_day_ms=17690
+stream total_ms=17707 events=['start', 'day', 'done']
+.geocode correct region and repeat memory cache hit
+.weather forecast and archive dates returned
+.F
+================================== FAILURES ===================================
+_______________ test_live_postgres_schema_and_rolled_back_write _______________
+..\audit\test_live_services.py:94: in test_live_postgres_schema_and_rolled_back_write
+    assert revision == "20261031_0002"
+E   AssertionError: assert '0002' == '20261031_0002'
+E     
+E     - 20261031_0002
+E     + 0002
+=========================== short test summary info ===========================
+FAILED ::test_live_postgres_schema_and_rolled_back_write - AssertionError: as...
+1 failed, 3 passed in 152.29s (0:02:32)

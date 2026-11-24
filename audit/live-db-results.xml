@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="4.274" timestamp="2026-11-21T11:42:22.898405+05:30" hostname="ZEPHYRUS"><testcase classname="" name="test_live_postgres_schema_and_rolled_back_write" time="2.364" /></testsuite></testsuites>

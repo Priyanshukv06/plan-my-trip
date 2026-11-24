@@ -1,0 +1,3 @@
+Postgres revision=0002; JSONB write/read succeeded; rollback verified
+.
+1 passed in 4.26s

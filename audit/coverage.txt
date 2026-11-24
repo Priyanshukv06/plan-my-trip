@@ -1,0 +1,50 @@
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+app\__init__.py                         0      0      0      0   100%
+app\api\__init__.py                     0      0      0      0   100%
+app\api\deps.py                        42     10      6      0    71%   44-48, 68-72
+app\api\errors.py                      83      5      4      1    93%   72-73, 120-122
+app\api\itineraries.py                 74      1     14      1    98%   141
+app\api\locate.py                      29      0      6      0   100%
+app\api\trips.py                       20      0      2      0   100%
+app\api\weather.py                      9      0      0      0   100%
+app\config.py                          37      0      0      0   100%
+app\db\__init__.py                      0      0      0      0   100%
+app\db\database.py                     20      1      2      1    91%   17
+app\db\models.py                       48      0      0      0   100%
+app\db\repository.py                   29      5      2      1    81%   33-37
+app\db\url.py                          27      0      6      0   100%
+app\geo\__init__.py                     0      0      0      0   100%
+app\geo\base.py                        28      0      0      0   100%
+app\geo\cache.py                       78     11     16      1    85%   30-32, 63, 71-72, 98-100, 124-125
+app\geo\factory.py                      9      4      2      0    45%   8-16
+app\geo\nominatim.py                   51      3      8      1    93%   83->86, 89-90, 100
+app\limits.py                          64      5     24      3    89%   48, 52-53, 65, 99
+app\llm\__init__.py                     0      0      0      0   100%
+app\llm\base.py                        37      0      0      0   100%
+app\llm\factory.py                     17      0      4      0   100%
+app\llm\fake.py                        45      2     12      2    93%   41, 58
+app\llm\fallback.py                    39      2     14      3    91%   31, 57, 62->exit
+app\llm\gemini.py                      88      3     26      3    95%   22, 30, 69
+app\llm\prompts.py                     49      1     16      1    97%   118
+app\main.py                            48     12      8      0    68%   25-37
+app\middleware.py                      36      7      8      2    80%   31-32, 50, 55-58
+app\schemas\__init__.py                 0      0      0      0   100%
+app\schemas\itinerary.py              119      2     14      2    97%   75, 191
+app\schemas\refine_request.py           9      0      0      0   100%
+app\schemas\trip.py                    14      0      0      0   100%
+app\schemas\trip_request.py            54      0      2      0   100%
+app\schemas\weather.py                 35      1      4      1    95%   24
+app\services\__init__.py                0      0      0      0   100%
+app\services\call_log.py               52      3     10      2    89%   65-68, 115->exit
+app\services\itinerary_service.py      44      0      2      0   100%
+app\services\itinerary_stream.py       68      1     20      1    98%   101
+app\services\locate.py                 66      3     16      1    95%   86-87, 94
+app\services\weather.py                71      1     26      4    95%   55->57, 57->59, 98->96, 105
+app\streaming\__init__.py               0      0      0      0   100%
+app\streaming\day_scanner.py           71      0     38      0   100%
+app\weather\__init__.py                 0      0      0      0   100%
+app\weather\codes.py                    7      1      2      1    78%   41
+app\weather\open_meteo.py              51      4      4      0    93%   71-72, 78, 92
+-------------------------------------------------------------------------------
+TOTAL                                1668     88    318     32    93%

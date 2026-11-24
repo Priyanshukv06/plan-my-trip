@@ -1,0 +1,207 @@
+FFFFFFFFFFFFFFFFFF....                                                   [100%]
+================================== FAILURES ===================================
+____________________ test_requested_day_count_is_enforced _____________________
+..\audit\test_backend_audit.py:63: in test_requested_day_count_is_enforced
+    assert len(outcome.itinerary.days) == 14
+E   AssertionError: assert 2 == 14
+E    +  where 2 = len([Day(id='d1', day_number=1, title='Shrines and markets', summary='Classic Kyoto in one day.', stops=[Stop(id='d1-s1', ...gh thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])])
+E    +    where [Day(id='d1', day_number=1, title='Shrines and markets', summary='Classic Kyoto in one day.', stops=[Stop(id='d1-s1', ...gh thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])] = Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of temples and street food.', ...h thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])]).days
+E    +      where Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of temples and street food.', ...h thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])]) = GenerationOutcome(itinerary=Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of...ncy_ms=1, usage=LLMUsage(input_tokens=10, output_tokens=20, thinking_tokens=0), finish_reason=''), prompt_version='v1').itinerary
+_______________________ test_duplicate_ids_are_rejected _______________________
+..\audit\test_backend_audit.py:70: in test_duplicate_ids_are_rejected
+    with pytest.raises(ValidationError):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   Failed: DID NOT RAISE ValidationError
+____________________ test_budget_total_is_checked_on_input ____________________
+..\audit\test_backend_audit.py:79: in test_budget_total_is_checked_on_input
+    assert it.budget.total == sum(x.amount for x in it.budget.items)
+E   AssertionError: assert 1.0 == 45000.56
+E    +  where 1.0 = Budget(currency='JPY', items=[BudgetItem(label='Accommodation', amount=30000.0), BudgetItem(label='Food', amount=15000.56)], total=1.0).total
+E    +    where Budget(currency='JPY', items=[BudgetItem(label='Accommodation', amount=30000.0), BudgetItem(label='Food', amount=15000.56)], total=1.0) = Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of temples and street food.', ...h thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])]).budget
+E    +  and   45000.56 = sum(<generator object test_budget_total_is_checked_on_input.<locals>.<genexpr> at 0x000002735F39C400>)
+________________________ test_chunked_body_returns_413 ________________________
+..\audit\test_backend_audit.py:91: in test_chunked_body_returns_413
+    assert result.status_code == 413, (result.status_code, result.text)
+E   AssertionError: (400, '{"detail":"There was an error parsing the body"}')
+E   assert 400 == 413
+E    +  where 400 = <Response [400 Bad Request]>.status_code
+_____________________ test_stream_deadline_bounds_waiting _____________________
+..\audit\test_backend_audit.py:98: in stream_json
+    await asyncio.sleep(1)
+C:\Users\priya\miniconda3\envs\trip-planner\Lib\asyncio\tasks.py:727: in sleep
+    return await future
+           ^^^^^^^^^^^^
+E   asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+..\audit\test_backend_audit.py:101: in test_stream_deadline_bounds_waiting
+    event = await asyncio.wait_for(anext(stream), timeout=0.15)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\priya\miniconda3\envs\trip-planner\Lib\asyncio\tasks.py:513: in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\priya\miniconda3\envs\trip-planner\Lib\asyncio\timeouts.py:117: in __aexit__
+    raise TimeoutError from exc_val
+E   TimeoutError
+____________________ test_gemini_closes_upstream_iterator _____________________
+..\audit\test_backend_audit.py:125: in test_gemini_closes_upstream_iterator
+    assert upstream.closed
+E   assert False
+E    +  where False = <test_backend_audit.test_gemini_closes_upstream_iterator.<locals>.Iterator object at 0x000002735F3A6270>.closed
+_______________ test_invalid_requests_do_not_exhaust_global_cap _______________
+..\audit\test_backend_audit.py:134: in test_invalid_requests_do_not_exhaust_global_cap
+    assert result.status_code == 200, result.text
+E   AssertionError: {"error":{"code":"too_many_requests","message":"The planner has reached today's limit. Please try again tomorrow."}}
+E   assert 429 == 200
+E    +  where 429 = <Response [429 Too Many Requests]>.status_code
+------------------------------ Captured log call ------------------------------
+WARNING  app.api.errors:errors.py:97 rate limit hit: client=testclient scope=daily_cap
+___________ test_minute_rejection_does_not_consume_daily_allowance ____________
+..\audit\test_backend_audit.py:144: in test_minute_rejection_does_not_consume_daily_allowance
+    assert len(limits.llm_day._hits["a"]) == 1
+E   assert 6 == 1
+E    +  where 6 = len(deque([1867.085171, 1867.0852152, 1867.085249, 1867.0852665, 1867.0852806, 1867.0852922]))
+_____________________ test_retry_tokens_are_accounted_for _____________________
+..\audit\test_backend_audit.py:152: in test_retry_tokens_are_accounted_for
+    assert row.output_tokens == 40
+E   assert 20 == 40
+E    +  where 20 = <app.db.models.LLMCall object at 0x000002735F4C8830>.output_tokens
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.itinerary_service:itinerary_service.py:67 generate: invalid LLM output (attempt 1/2, model=fake-1, finish=, out_tokens=20): 8 validation errors for ItineraryDraft
+title
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+destination
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+summary
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+best_time
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+budget
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+packing_list
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+tips
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+days
+  Field required [type=missing, input_value={}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+_________________ test_future_weather_uses_past_archive_dates _________________
+..\audit\test_backend_audit.py:164: in test_future_weather_uses_past_archive_dates
+    await trip_weather(Geo(), Weather(), parse_llm_itinerary(itinerary_json()), date.today() + timedelta(days=500))
+app\services\weather.py:95: in trip_weather
+    history = {item.date: item for item in await client.history(lat, lng, first, last)}
+                                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+..\audit\test_backend_audit.py:162: in history
+    assert last < date.today(), (first, last)
+E   AssertionError: (datetime.date(2027, 4, 4), datetime.date(2027, 4, 5))
+E   assert datetime.date(2027, 4, 5) < datetime.date(2026, 11, 21)
+E    +  where datetime.date(2026, 11, 21) = <built-in method today of type object at 0x00007FFE02959CD0>()
+E    +    where <built-in method today of type object at 0x00007FFE02959CD0> = date.today
+___________ test_weather_suggestion_is_accepted_by_refine_contract ____________
+..\audit\test_backend_audit.py:172: in test_weather_suggestion_is_accepted_by_refine_contract
+    RefineRequest(itinerary=it, instruction=instruction)
+E   pydantic_core._pydantic_core.ValidationError: 1 validation error for RefineRequest
+E   instruction
+E     String should have at most 1000 characters [type=string_too_long, input_value='Adjust the plan for this...rything else unchanged.', input_type=str]
+E       For further information visit https://errors.pydantic.dev/2.14/v/string_too_long
+___________________ test_validation_logs_exclude_user_text ____________________
+..\audit\test_backend_audit.py:181: in test_validation_logs_exclude_user_text
+    assert sentinel not in caplog.text
+E   AssertionError: assert 'PRIVATE_TRA...ENTINEL_8391' not in 'WARNING  ap.../list_type\n'
+E     
+E     'PRIVATE_TRAVEL_SENTINEL_8391' is contained here:
+E       {'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.14/v/missing
+E       destination
+E         Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+E           For further information visit https://errors.pydantic.dev/2.14/v/missing...
+E     
+E     ...Full output truncated, use '-vv' to show
+------------------------------ Captured log call ------------------------------
+WARNING  app.services.itinerary_service:itinerary_service.py:67 generate: invalid LLM output (attempt 1/2, model=fake-1, finish=, out_tokens=20): 8 validation errors for ItineraryDraft
+title
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+destination
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+summary
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+best_time
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+budget
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+packing_list
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+tips
+  Field required [type=missing, input_value={'days': 'PRIVATE_TRAVEL_SENTINEL_8391'}, input_type=dict]
+    For further information visit https://errors.pydantic.dev/2.14/v/missing
+days
+  Input should be a valid array [type=list_type, input_value='PRIVATE_TRAVEL_SENTINEL_8391', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.14/v/list_type
+_________________ test_geocoder_coalesces_identical_requests __________________
+..\audit\test_backend_audit.py:196: in test_geocoder_coalesces_identical_requests
+    assert geo.calls == 1
+E   assert 20 == 1
+E    +  where 20 = <test_backend_audit.test_geocoder_coalesces_identical_requests.<locals>.Geo object at 0x000002735F4C96A0>.calls
+__________________ test_rate_limiter_bounds_active_key_count __________________
+..\audit\test_backend_audit.py:205: in test_rate_limiter_bounds_active_key_count
+    assert len(limiter._hits) <= 3
+E   AssertionError: assert 10 <= 3
+E    +  where 10 = len({'0': deque([1867.2052107]), '1': deque([1867.2052156]), '2': deque([1867.2052173]), '3': deque([1867.2052185]), ...})
+E    +    where {'0': deque([1867.2052107]), '1': deque([1867.2052156]), '2': deque([1867.2052173]), '3': deque([1867.2052185]), ...} = <app.limits.SlidingWindowLimiter object at 0x000002735F49BD90>._hits
+__________________ test_locate_reports_every_requested_stop ___________________
+..\audit\test_backend_audit.py:215: in test_locate_reports_every_requested_stop
+    assert events[-1].found + events[-1].missing == 108
+E   AssertionError: assert (0 + 100) == 108
+E    +  where 0 = LocateEvent(kind='done', stop_id=None, point=None, area=None, found=0, missing=100).found
+E    +  and   100 = LocateEvent(kind='done', stop_id=None, point=None, area=None, found=0, missing=100).missing
+______________ test_refine_metric_detects_moved_untouched_stops _______________
+..\audit\test_backend_audit.py:223: in test_refine_metric_detects_moved_untouched_stops
+    assert refine_kept_share(before, after, changed_day=1) < 1
+E   AssertionError: assert 1.0 < 1
+E    +  where 1.0 = refine_kept_share(Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of temples and street food.', ...h thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])]), Itinerary(title='Kyoto Food & Temples', destination='Kyoto, Japan', summary='Three days of temples and street food.', ...h thousands of vermilion torii gates.', price='Free', tip='Go before 8 AM to beat the crowds.', lat=None, lng=None)])]), changed_day=1)
+__________________ test_unexpected_errors_have_json_envelope __________________
+..\audit\test_backend_audit.py:234: in test_unexpected_errors_have_json_envelope
+    assert result.headers["content-type"].startswith("application/json")
+E   AssertionError: assert False
+E    +  where False = <built-in method startswith of str object at 0x000002735F517140>('application/json')
+E    +    where <built-in method startswith of str object at 0x000002735F517140> = 'text/plain; charset=utf-8'.startswith
+______________ test_app_factory_settings_reach_health_dependency ______________
+..\audit\test_backend_audit.py:244: in test_app_factory_settings_reach_health_dependency
+    assert TestClient(app).get("/api/health").json()["llm_provider"] == "explicit"
+E   AssertionError: assert 'environment' == 'explicit'
+E     
+E     - explicit
+E     + environment
+=========================== short test summary info ===========================
+FAILED ::test_requested_day_count_is_enforced - AssertionError: assert 2 == 14
+FAILED ::test_duplicate_ids_are_rejected - Failed: DID NOT RAISE ValidationError
+FAILED ::test_budget_total_is_checked_on_input - AssertionError: assert 1.0 =...
+FAILED ::test_chunked_body_returns_413 - AssertionError: (400, '{"detail":"Th...
+FAILED ::test_stream_deadline_bounds_waiting - TimeoutError
+FAILED ::test_gemini_closes_upstream_iterator - assert False
+FAILED ::test_invalid_requests_do_not_exhaust_global_cap - AssertionError: {"...
+FAILED ::test_minute_rejection_does_not_consume_daily_allowance - assert 6 == 1
+FAILED ::test_retry_tokens_are_accounted_for - assert 20 == 40
+FAILED ::test_future_weather_uses_past_archive_dates - AssertionError: (datet...
+FAILED ::test_weather_suggestion_is_accepted_by_refine_contract - pydantic_co...
+FAILED ::test_validation_logs_exclude_user_text - AssertionError: assert 'PRI...
+FAILED ::test_geocoder_coalesces_identical_requests - assert 20 == 1
+FAILED ::test_rate_limiter_bounds_active_key_count - AssertionError: assert 1...
+FAILED ::test_locate_reports_every_requested_stop - AssertionError: assert (0...
+FAILED ::test_refine_metric_detects_moved_untouched_stops - AssertionError: a...
+FAILED ::test_unexpected_errors_have_json_envelope - AssertionError: assert F...
+FAILED ::test_app_factory_settings_reach_health_dependency - AssertionError: ...
+18 failed, 4 passed in 3.84s

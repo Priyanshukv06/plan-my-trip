@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="4" time="152.303" timestamp="2026-11-21T11:34:47.633716+05:30" hostname="ZEPHYRUS"><testcase classname="" name="test_live_llm_generate_refine_and_stream" time="144.020" /><testcase classname="" name="test_live_geocoding_and_memory_cache" time="0.631" /><testcase classname="" name="test_live_weather_forecast_and_archive" time="1.223" /><testcase classname="" name="test_live_postgres_schema_and_rolled_back_write" time="4.267"><failure message="AssertionError: assert '0002' == '20261031_0002'&#10;  &#10;  - 20261031_0002&#10;  + 0002">..\audit\test_live_services.py:94: in test_live_postgres_schema_and_rolled_back_write
+    assert revision == "20261031_0002"
+E   AssertionError: assert '0002' == '20261031_0002'
+E     
+E     - 20261031_0002
+E     + 0002</failure></testcase></testsuite></testsuites>
