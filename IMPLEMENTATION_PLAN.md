@@ -189,6 +189,9 @@ deployment constraints, recovery instructions, and the required `0003` migration
 The earlier evaluation numbers above are historical; they are not a new evaluation
 of the hardened implementation. UI design and actual deployment remain separate work.
 
+> The remaining work is now organised as phases A–G in section 5 below. P13 and P14 are
+> kept for reference; their content moved into phases D and E.
+
 ### P13: UI design
 - Choose the styling system (D10). Tokens, light/dark (follow the OS by default), responsive from 375 px, accessibility (focus ring, labels, `aria-live`, 44 px targets, reduced motion), drag-and-drop stop editing.
 
@@ -212,3 +215,63 @@ of the hardened implementation. UI design and actual deployment remain separate 
 - [ ] LLM call cancelled when the browser disconnects
 - [ ] Rate limits on every LLM endpoint before going public
 - [ ] Busy flags (`isRefining`) reset on every new request
+
+---
+
+## 5. Roadmap from here (phases A–G)
+
+One phase at a time. Each phase ends with all checks passing, a commit, and a short report.
+A phase starts only after the previous one is done, unless noted.
+
+### A. Baseline on the real database
+**Goal:** the hardened backend running against Neon, with new evaluation numbers.
+- Apply migration `0003` to Neon (`alembic upgrade head`); confirm `/api/ready` is ready.
+- Run the live smoke scripts: generate, stream, refine, locate, weather, db.
+- Re-run the 20-case evaluation; save it as the post-hardening baseline.
+- Use the numbers to pick the default model (main vs fallback order).
+**Needs from you:** OK to migrate Neon. **Done when:** all smoke scripts pass and the new report is committed.
+
+### B. GitHub and green CI
+**Goal:** the code is on GitHub and CI passes there, before more features land.
+- Add the remote, push `main`, fix anything that only fails on Linux/CI (Postgres job included).
+- Turn on branch protection for `main` (CI required).
+**Needs from you:** a new empty GitHub repo URL. **Done when:** CI is green on GitHub.
+
+### C. Frontend catch-up with the hardened API (still plain UI)
+**Goal:** every backend feature is usable in the browser before design work starts.
+- Save & share: create the management token and idempotency key in the browser first, store the
+  token locally, show the share link; open a shared trip at `/t/<slug>`.
+- Manage: revoke link and delete trip (only on the device that saved it).
+- Single-day refine (`target_day_id`) and the explicit "change number of days" option.
+- Show map statuses (approximate / unresolved / skipped) and "weather unavailable".
+- Handle 429 "busy" and readiness errors with clear messages.
+**Done when:** each item has a component test and works against the real backend.
+
+### D. UI design (old P13)
+**Goal:** an attractive, accessible app; logic in hooks stays untouched.
+- Decide with you: styling system, look and feel, layout (proposed: itinerary left, sticky map right).
+- Design tokens, light/dark following the OS, responsive from 375 px, focus states, 44 px targets,
+  reduced motion; drag-and-drop stop reordering.
+**Needs from you:** the three design decisions. **Done when:** existing tests pass and you approve the look.
+
+### E. Deploy to AWS (old P14)
+**Goal:** a public HTTPS demo in Singapore (`ap-southeast-1`, same region as Neon).
+- AWS budget alert first. EC2 Ubuntu, Elastic IP, security group 22 (your IP) + 80/443.
+- Install from `requirements-runtime.lock`, `deploy/` systemd + nginx templates, one worker,
+  `ENVIRONMENT=production`, secrets in `/etc/trip-planner.env`, HTTPS with certbot.
+- Verify on the server: streaming arrives day by day, cancel works, `/api/ready`, rate limits.
+- First backup with `scripts.backup_db`.
+**Needs from you:** AWS access (you run the console steps; I prepare every command), a domain or
+a free subdomain. **Done when:** the live URL passes the smoke checks.
+
+### F. AI depth (interview material)
+**Goal:** measurable AI improvements, each judged by the evaluation harness.
+- Prompt v2 aimed at geography (fewer long hops), compared with v1 on the same 20 cases.
+- Weather "agent mode" with Gemini function calling, compared with the current data-built loop.
+- Optional: a second LLM provider behind the existing interface.
+**Done when:** each change has a before/after evaluation report.
+
+### G. Portfolio polish
+- README: architecture diagram, decisions, evaluation results, screenshots, live link,
+  honest history line ("built after an earlier collaborative prototype").
+- A short write-up of the bugs found and fixed with numbers (fallback, geocoding, evals).
