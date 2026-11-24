@@ -36,7 +36,12 @@ def run_migrations_offline() -> None:
 
 
 def _run(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+        version_table_schema=config.attributes.get("schema"),
+    )
     with context.begin_transaction():
         context.run_migrations()
 
@@ -51,5 +56,7 @@ async def run_migrations_online() -> None:
 
 if context.is_offline_mode():
     run_migrations_offline()
+elif config.attributes.get("connection") is not None:
+    _run(config.attributes["connection"])
 else:
     asyncio.run(run_migrations_online())

@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # backend/app/config.py -> repo root is two levels up from this file's folder.
@@ -50,6 +50,36 @@ class Settings(BaseSettings):
     llm_daily_cap: int = 500  # all clients together, per UTC day
     rate_limit_other_per_minute: int = 60  # map, weather, saving/loading trips
     max_request_bytes: int = 256_000
+    environment: str = "development"
+    llm_max_concurrent: int = Field(default=4, ge=1, le=100)
+    # Conservative token reservation per actual provider attempt; 0 disables token cap.
+    llm_daily_token_budget: int = Field(default=2_000_000, ge=0)
+    geocode_max_pending: int = Field(default=32, ge=1, le=1000)
+    metrics_token: SecretStr | None = None
+
+    @model_validator(mode="after")
+    def valid_limits(self) -> "Settings":
+        for name in (
+            "llm_timeout_seconds",
+            "llm_first_chunk_timeout_seconds",
+            "llm_max_output_tokens",
+            "max_request_bytes",
+        ):
+            if getattr(self, name) <= 0:
+                raise ValueError(f"{name} must be positive")
+        for name in (
+            "rate_limit_llm_per_minute",
+            "rate_limit_llm_per_day",
+            "llm_daily_cap",
+            "rate_limit_other_per_minute",
+        ):
+            if getattr(self, name) < 0:
+                raise ValueError(f"{name} cannot be negative")
+        if self.environment not in {"development", "test", "production"}:
+            raise ValueError("unknown environment")
+        if self.environment == "production" and (not self.database_url or self.llm_daily_cap == 0):
+            raise ValueError("production requires DATABASE_URL and a positive LLM_DAILY_CAP")
+        return self
 
     # Comma-separated list of origins allowed to call the API from a browser.
     cors_origins: str = "http://localhost:5173"

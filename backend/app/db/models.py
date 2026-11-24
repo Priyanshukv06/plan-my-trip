@@ -1,10 +1,10 @@
 """Database tables (SQLAlchemy 2 typed ORM). Schema changes go through Alembic migrations."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import JSON, Boolean, DateTime, Float, Index, Integer, String, Uuid, func
+from sqlalchemy import JSON, Boolean, Date, DateTime, Float, Index, Integer, String, Uuid, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -20,6 +20,13 @@ class Base(DeclarativeBase):
     pass
 
 
+class UsageDay(Base):
+    __tablename__ = "usage_days"
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    reserved_tokens: Mapped[int] = mapped_column(Integer, default=0)
+
+
 class Trip(Base):
     """A saved itinerary, reachable by anyone who has its unguessable share slug."""
 
@@ -32,6 +39,11 @@ class Trip(Base):
     itinerary: Mapped[dict[str, Any]] = mapped_column(JsonDoc)
     # The request that produced it (description + preferences), useful for regenerating.
     request: Mapped[dict[str, Any] | None] = mapped_column(JsonDoc, nullable=True)
+    schema_version: Mapped[int] = mapped_column(Integer, default=1, server_default="1")
+    management_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    save_key_hash: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True)
+    payload_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )
@@ -58,6 +70,9 @@ class LLMCall(Base):
     input_tokens: Mapped[int] = mapped_column(Integer, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, default=0)
     thinking_tokens: Mapped[int] = mapped_column(Integer, default=0)
+    usage_complete: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    request_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    fallback_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, server_default=func.now()
     )
@@ -72,6 +87,7 @@ class GeocodeCacheEntry(Base):
 
     query_key: Mapped[str] = mapped_column(String(500), primary_key=True)
     provider: Mapped[str] = mapped_column(String(40))
+    precision: Mapped[str] = mapped_column(String(20), default="unknown", server_default="unknown")
     found: Mapped[bool] = mapped_column(Boolean)
     lat: Mapped[float | None] = mapped_column(Float, nullable=True)
     lng: Mapped[float | None] = mapped_column(Float, nullable=True)

@@ -33,19 +33,22 @@ class SlidingWindowLimiter:
         self.limit, self.window, self._clock = limit, window, clock
         self._hits: dict[str, deque[float]] = {}
 
-    def check(self, key: str) -> float | None:
+    def check(self, key: str, *, record: bool = True) -> float | None:
         """Record a hit. Returns None if allowed, else seconds until the next hit is allowed."""
         if self.limit <= 0:
             return None
         now = self._clock()
+        if key not in self._hits and len(self._hits) >= self.MAX_KEYS:
+            self._prune(now)
+            if len(self._hits) >= self.MAX_KEYS:
+                return self.window  # fail closed instead of evicting active abuse limits
         hits = self._hits.setdefault(key, deque())
         while hits and hits[0] <= now - self.window:
             hits.popleft()
         if len(hits) >= self.limit:
             return hits[0] + self.window - now
-        hits.append(now)
-        if len(self._hits) > self.MAX_KEYS:
-            self._prune(now)
+        if record:
+            hits.append(now)
         return None
 
     def _prune(self, now: float) -> None:
@@ -82,16 +85,15 @@ class Limits:
         self.other_minute = SlidingWindowLimiter(settings.rate_limit_other_per_minute, 60)
 
     def check_llm(self, client: str) -> None:
-        for scope, retry in (
-            ("per_minute", self.llm_minute.check(client)),
-            ("per_day", self.llm_day.check(client)),
+        for scope, limiter in (
+            ("per_minute", self.llm_minute),
+            ("per_day", self.llm_day),
         ):
+            retry = limiter.check(client, record=False)
             if retry is not None:
                 raise RateLimitExceededError(round(retry), scope)
-        # The global cap is checked last so rejected per-client hits don't use it up.
-        retry = self.llm_global.check()
-        if retry is not None:
-            raise RateLimitExceededError(round(retry), "daily_cap")
+        self.llm_minute.check(client)
+        self.llm_day.check(client)
 
     def check_other(self, client: str) -> None:
         retry = self.other_minute.check(client)

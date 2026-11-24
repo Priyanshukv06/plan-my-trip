@@ -11,7 +11,7 @@ from app.db.url import engine_settings
 class Database:
     """Owns the engine (connection pool) and hands out sessions. One per process."""
 
-    def __init__(self, raw_url: str) -> None:
+    def __init__(self, raw_url: str, *, schema: str | None = None) -> None:
         settings = engine_settings(raw_url)
         if settings.is_postgres:
             self.engine = create_async_engine(
@@ -29,6 +29,8 @@ class Database:
                 settings.url, poolclass=StaticPool, connect_args={"check_same_thread": False}
             )
         self._sessions = async_sessionmaker(self.engine, expire_on_commit=False)
+        if schema:
+            self.engine.update_execution_options(schema_translate_map={None: schema})
         # Background log writes take turns, so a burst of requests can't use up the pool
         # that user-facing queries (saving/loading trips) need.
         self.background_lock = asyncio.Lock()
