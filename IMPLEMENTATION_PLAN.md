@@ -404,6 +404,12 @@ U4 ─ E1 ─ E2 ─┬─ E4 ─ E5 ─┐               │
 - Open: the geocoding share fell by 10 points after hardening; investigate in F1 (likely the new
   120 s per-request lookup deadline under evaluation concurrency, or the stricter precision rules).
 - Waiting on you: U6 (confirm lite as default), D5 review of the design, then U4/U5 for deploy.
+- D4b (3D maps), done: Leaflet replaced by MapLibre GL v6 on OpenFreeMap vector tiles, with
+  Terrarium terrain, hillshading and extruded buildings (all keyless). Landing page has a
+  spinning globe whose cities dive down in 3D and fill the form. The trip map follows the day
+  being read, has a 3D/2D toggle, animated routes and a fly-through tour. MapLibre loads lazily
+  (~300 kB gzip) with an error boundary and a no-WebGL message. v6 is required: v5 has advisory
+  GHSA-jrc7-96c5-q579.
 
 ### 6.4 Build order (waves)
 Everything in a wave can run in parallel; a wave starts when its inputs are in.
