@@ -1,11 +1,25 @@
 import { useState, type FormEvent } from "react";
+import { ArrowRight, Minus, Plus } from "lucide-react";
 import type { TripPreferences, TripRequest } from "../api/client";
 
 type Prefs = Required<Pick<TripPreferences, "interests">> & Omit<TripPreferences, "interests">;
 
-const TRAVELERS = ["solo", "couple", "family", "friends"] as const;
-const BUDGETS = ["budget", "moderate", "luxury"] as const;
-const PACES = ["relaxed", "balanced", "packed"] as const;
+const TRAVELERS = [
+  ["solo", "Solo"],
+  ["couple", "Couple"],
+  ["family", "Family"],
+  ["friends", "Friends"],
+] as const;
+const BUDGETS = [
+  ["budget", "Budget"],
+  ["moderate", "Mid-range"],
+  ["luxury", "Luxury"],
+] as const;
+const PACES = [
+  ["relaxed", "Relaxed"],
+  ["balanced", "Balanced"],
+  ["packed", "Packed"],
+] as const;
 const INTERESTS = [
   "food",
   "culture",
@@ -18,14 +32,20 @@ const INTERESTS = [
   "art",
   "photography",
 ] as const;
+const EXAMPLES = [
+  "Four slow days in Lisbon: viewpoints, tiled streets and seafood",
+  "Kyoto in autumn with my parents, temples and quiet gardens",
+  "A food-first weekend in Mexico City on a tight budget",
+];
 export const MAX_DESCRIPTION_LENGTH = 2000;
+const MAX_DAYS = 14;
 
 interface Props {
   disabled: boolean;
   onSubmit: (request: TripRequest) => void;
 }
 
-/** Plain, unstyled form. Styling comes in the UI-design phase; behaviour stays here. */
+/** The trip request: free text plus optional structured preferences. */
 export function TripForm({ disabled, onSubmit }: Props) {
   const [description, setDescription] = useState("");
   const [prefs, setPrefs] = useState<Prefs>({ interests: [] });
@@ -44,6 +64,11 @@ export function TripForm({ disabled, onSubmit }: Props) {
     }));
   }
 
+  function stepDays(delta: number) {
+    const next = (prefs.days ?? 0) + delta;
+    update("days", next < 1 ? null : Math.min(next, MAX_DAYS));
+  }
+
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!description.trim()) {
@@ -51,7 +76,7 @@ export function TripForm({ disabled, onSubmit }: Props) {
       return;
     }
     setError(null);
-    // Unset ("any") fields are left out entirely, so the server treats them as "AI decides".
+    // Unset fields are left out entirely, so the server treats them as "AI decides".
     const preferences: TripPreferences = { interests: prefs.interests };
     if (prefs.days) preferences.days = prefs.days;
     if (prefs.travelers) preferences.travelers = prefs.travelers;
@@ -61,91 +86,164 @@ export function TripForm({ disabled, onSubmit }: Props) {
     onSubmit({ description: description.trim(), preferences });
   }
 
+  const today = new Date().toISOString().slice(0, 10);
+
   return (
-    <form onSubmit={handleSubmit} aria-label="Plan a trip">
-      <label>
-        Describe your trip
+    <form onSubmit={handleSubmit} aria-label="Plan a trip" className="space-y-6">
+      <div>
+        <label htmlFor="trip-description" className="sr-only">
+          Describe your trip
+        </label>
         <textarea
+          id="trip-description"
           value={description}
           maxLength={MAX_DESCRIPTION_LENGTH}
-          rows={4}
+          rows={3}
+          disabled={disabled}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? "description-error" : undefined}
+          aria-describedby={error ? "description-error" : "description-hint"}
           onChange={(e) => {
             setDescription(e.target.value);
             if (error) setError(null);
           }}
-          placeholder="e.g. Food and temples in Kyoto, we love quiet gardens"
+          placeholder="Where are you going, and what do you love doing?"
+          className="field min-h-28 resize-y font-display text-xl leading-snug sm:text-2xl"
         />
-      </label>
-      {error && (
-        <p id="description-error" role="alert">
-          {error}
-        </p>
-      )}
-
-      <fieldset disabled={disabled}>
-        <legend>Preferences (optional)</legend>
-        <label>
-          Days
-          <input
-            type="number"
-            min={1}
-            max={14}
-            value={prefs.days ?? ""}
-            onChange={(e) => update("days", e.target.value ? Number(e.target.value) : null)}
-          />
-        </label>
-        <label>
-          Start date
-          <input
-            type="date"
-            value={prefs.start_date ?? ""}
-            onChange={(e) => update("start_date", e.target.value || null)}
-          />
-        </label>
-        <Select label="Travelers" options={TRAVELERS} value={prefs.travelers} onChange={(v) => update("travelers", v)} />
-        <Select label="Budget" options={BUDGETS} value={prefs.budget} onChange={(v) => update("budget", v)} />
-        <Select label="Pace" options={PACES} value={prefs.pace} onChange={(v) => update("pace", v)} />
-        <fieldset>
-          <legend>Interests</legend>
-          {INTERESTS.map((interest) => (
-            <label key={interest}>
-              <input
-                type="checkbox"
-                checked={prefs.interests.includes(interest)}
-                onChange={() => toggleInterest(interest)}
-              />
-              {interest}
-            </label>
+        <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          {error ? (
+            <p id="description-error" role="alert" className="font-medium text-danger">
+              {error}
+            </p>
+          ) : (
+            <p id="description-hint" className="text-ink-muted">
+              Plain words are fine. Mention a city, the length and what you enjoy.
+            </p>
+          )}
+          <span className="font-mono text-xs text-ink-muted">
+            {description.length}/{MAX_DESCRIPTION_LENGTH}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm">
+          <span className="text-ink-muted">Try:</span>
+          {EXAMPLES.map((example) => (
+            <button
+              key={example}
+              type="button"
+              disabled={disabled}
+              onClick={() => {
+                setDescription(example);
+                setError(null);
+              }}
+              className="text-left text-ink-soft underline decoration-rule-strong underline-offset-4 hover:text-ink hover:decoration-accent"
+            >
+              {example}
+            </button>
           ))}
+        </div>
+      </div>
+
+      <fieldset disabled={disabled} className="grid gap-x-8 gap-y-5 border-t border-rule pt-5 sm:grid-cols-2">
+        <legend className="sr-only">Preferences (optional)</legend>
+
+        <div className="flex flex-wrap items-end gap-6">
+          <div>
+            <label htmlFor="trip-days" className="label">
+              Days
+            </label>
+            <div className="mt-1.5 flex items-center gap-1">
+              <button type="button" className="btn-quiet size-11 px-0" aria-label="Fewer days" onClick={() => stepDays(-1)}>
+                <Minus aria-hidden className="size-4" />
+              </button>
+              <input
+                id="trip-days"
+                type="number"
+                min={1}
+                max={MAX_DAYS}
+                placeholder="Any"
+                value={prefs.days ?? ""}
+                onChange={(e) => update("days", e.target.value ? Math.min(Number(e.target.value), MAX_DAYS) : null)}
+                className="field w-20 text-center font-mono"
+              />
+              <button type="button" className="btn-quiet size-11 px-0" aria-label="More days" onClick={() => stepDays(1)}>
+                <Plus aria-hidden className="size-4" />
+              </button>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="trip-start" className="label">
+              Start date
+            </label>
+            <input
+              id="trip-start"
+              type="date"
+              min={today}
+              value={prefs.start_date ?? ""}
+              onChange={(e) => update("start_date", e.target.value || null)}
+              className="field mt-1.5 font-mono"
+            />
+          </div>
+        </div>
+
+        <ChipGroup label="Travelers" name="travelers" options={TRAVELERS} value={prefs.travelers} onChange={(v) => update("travelers", v)} />
+        <ChipGroup label="Budget" name="budget" options={BUDGETS} value={prefs.budget} onChange={(v) => update("budget", v)} />
+        <ChipGroup label="Pace" name="pace" options={PACES} value={prefs.pace} onChange={(v) => update("pace", v)} />
+
+        <fieldset className="sm:col-span-2">
+          <legend className="label">Interests</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {INTERESTS.map((interest) => (
+              <label key={interest} className="chip capitalize">
+                <input
+                  type="checkbox"
+                  className="sr-only"
+                  checked={prefs.interests.includes(interest)}
+                  onChange={() => toggleInterest(interest)}
+                />
+                {interest}
+              </label>
+            ))}
+          </div>
         </fieldset>
       </fieldset>
 
-      <button type="submit" disabled={disabled}>
-        {disabled ? "Planning…" : "Plan my trip"}
-      </button>
+      <div className="flex flex-wrap items-center gap-4">
+        <button type="submit" disabled={disabled} className="btn-accent px-6 text-base">
+          {disabled ? "Planning…" : "Plan my trip"}
+          {!disabled && <ArrowRight aria-hidden className="size-4" />}
+        </button>
+        <p className="text-sm text-ink-muted">Days appear as the AI writes them, usually within 10 seconds.</p>
+      </div>
     </form>
   );
 }
 
-function Select<T extends string>(props: {
+/** Single-choice chips with an explicit "Any". Native radios, so keyboard and screen readers just work. */
+function ChipGroup<T extends string>(props: {
   label: string;
-  options: readonly T[];
+  name: string;
+  options: readonly (readonly [T, string])[];
   value: T | null | undefined;
   onChange: (value: T | null) => void;
 }) {
+  const choices: (readonly [T | "", string])[] = [["", "Any"], ...props.options];
   return (
-    <label>
-      {props.label}
-      <select value={props.value ?? ""} onChange={(e) => props.onChange((e.target.value as T) || null)}>
-        <option value="">Any</option>
-        {props.options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
+    <fieldset>
+      <legend className="label">{props.label}</legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {choices.map(([value, text]) => (
+          <label key={value || "any"} className="chip">
+            <input
+              type="radio"
+              className="sr-only"
+              name={props.name}
+              value={value}
+              checked={(props.value ?? "") === value}
+              onChange={() => props.onChange((value || null) as T | null)}
+            />
+            {text}
+          </label>
         ))}
-      </select>
-    </label>
+      </div>
+    </fieldset>
   );
 }

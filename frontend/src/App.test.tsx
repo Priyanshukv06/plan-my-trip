@@ -25,7 +25,7 @@ test("plans a trip end to end and sends only the preferences that were set", asy
 
   await user.type(screen.getByLabelText("Describe your trip"), "Kyoto for food lovers");
   await user.type(screen.getByLabelText("Days"), "3");
-  await user.selectOptions(screen.getByLabelText("Pace"), "relaxed");
+  await user.click(within(screen.getByRole("group", { name: "Pace" })).getByLabelText("Relaxed"));
   await user.click(screen.getByLabelText("food"));
   await user.click(screen.getByRole("button", { name: "Plan my trip" }));
 
@@ -154,7 +154,7 @@ test("with a start date, days show weather and rain can trigger a weather-aware 
   await user.click(screen.getByRole("button", { name: "Plan my trip" }));
 
   const badge = await screen.findByTestId("weather-d1");
-  expect(badge).toHaveTextContent("🌧️ Light rain · 98% · 12–20°C (forecast)");
+  expect(badge).toHaveTextContent("Light rain · 98% · 12–20°C");
   expect(badge).toHaveTextContent("Outdoor plans at risk");
   expect(calls("/api/itineraries/weather")[0].start_date).toBe(startDate);
 

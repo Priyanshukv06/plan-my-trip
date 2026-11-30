@@ -4,7 +4,12 @@
  */
 import type { ReactNode } from "react";
 
-const fakeMap = { fitBounds: () => undefined, panTo: () => undefined };
+const fakeMap = {
+  fitBounds: () => undefined,
+  panTo: () => undefined,
+  invalidateSize: () => undefined,
+  getContainer: () => undefined,
+};
 
 export function MapContainer({ children }: { children?: ReactNode }) {
   return <div data-testid="map">{children}</div>;

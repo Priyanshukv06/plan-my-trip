@@ -5,7 +5,7 @@ import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap } from "reac
 import type { Itinerary } from "../api/client";
 import type { DestinationArea } from "../api/locate";
 import type { MapStatus } from "../hooks/useTripPlanner";
-import { countStops, mapPoints, type MapPoint } from "../lib/mapPoints";
+import { countStops, dayColor, mapPoints, type MapPoint } from "../lib/mapPoints";
 
 interface Props {
   itinerary: Itinerary;
@@ -24,8 +24,8 @@ function markerIcon(point: MapPoint, selected: boolean): L.DivIcon {
     iconAnchor: [size / 2, size / 2],
     html:
       `<span style="display:flex;align-items:center;justify-content:center;width:${size}px;` +
-      `height:${size}px;border-radius:50%;background:${point.color};color:#fff;font:600 13px ` +
-      `system-ui,sans-serif;border:${selected ? 3 : 2}px solid #fff;box-shadow:0 1px 4px #0006">` +
+      `height:${size}px;border-radius:50%;background:${point.color};color:#fff;font:500 12px ` +
+      `'IBM Plex Mono',ui-monospace,monospace;border:${selected ? 3 : 2}px solid #fff;box-shadow:0 1px 3px #0005">` +
       `${point.order}</span>`,
   });
 }
@@ -57,7 +57,20 @@ function PanToSelected({ point }: { point: MapPoint | undefined }) {
   return null;
 }
 
-export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop }: Props) {
+/** Leaflet must be told when its container changes size (sticky panel, window resize). */
+function KeepSized() {
+  const map = useMap();
+  useEffect(() => {
+    const element = map.getContainer?.();
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => map.invalidateSize());
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
+export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop, className = "h-80" }: Props & { className?: string }) {
   const points = useMemo(() => mapPoints(itinerary), [itinerary]);
   const routes = useMemo(() => {
     const byDay = new Map<string, MapPoint[]>();
@@ -68,12 +81,23 @@ export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop 
   const selected = points.find((p) => p.stopId === selectedStopId);
 
   return (
-    <section aria-label="Trip map">
-      <p aria-live="polite">
-        {status === "locating" && `Finding places on the map… ${points.length} of ${total}`}
-        {status === "ready" && points.length < total && `${points.length} of ${total} stops could be placed on the map.`}
-      </p>
-      <MapContainer center={[20, 0]} zoom={2} scrollWheelZoom={false} style={{ height: 420, width: "100%" }}>
+    <section aria-label="Trip map" className={`relative flex flex-col overflow-hidden rounded-lg border border-rule bg-paper ${className}`}>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-rule px-3 py-2 text-xs">
+        <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Map legend">
+          {itinerary.days.map((day) => (
+            <li key={day.id} className="flex items-center gap-1.5 text-ink-soft">
+              <span aria-hidden className="h-0.5 w-4 rounded" style={{ background: dayColor(day.day_number) }} />
+              Day {day.day_number}
+            </li>
+          ))}
+        </ul>
+        <p aria-live="polite" className="text-ink-muted">
+          {status === "locating" && `Finding places on the map… ${points.length} of ${total}`}
+          {status === "ready" && points.length < total && `${points.length} of ${total} stops could be placed on the map.`}
+          {status === "ready" && points.length === total && total > 0 && "Positions are approximate."}
+        </p>
+      </div>
+      <MapContainer center={[20, 0]} zoom={2} scrollWheelZoom={false} className="min-h-0 w-full flex-1">
         <TileLayer
           url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
@@ -103,6 +127,7 @@ export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop 
         ))}
         <FitView points={points} area={area} />
         <PanToSelected point={selected} />
+        <KeepSized />
       </MapContainer>
     </section>
   );
