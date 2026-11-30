@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+/* Self-hosted fonts (no third-party font CDN). */
+@import "@fontsource-variable/newsreader";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+
+/*
+ * Design direction: an editorial travel guide crossed with a transit timetable.
+ * - Newsreader (serif) for headings, IBM Plex Sans for text, IBM Plex Mono for times/prices.
+ * - Near-black ink on white, one vermilion accent, per-day route colours from the map.
+ * - Hairline rules instead of floating shadowed cards; motion only where it explains a change.
+ */
+@theme {
+  --font-display: "Newsreader Variable", Georgia, serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink: #191817;
+  --color-ink-soft: #4a4844;
+  --color-ink-muted: #6b6862;
+  --color-paper: #ffffff;
+  --color-wash: #f3f3f1;
+  --color-rule: #e2e1dd;
+  --color-rule-strong: #c9c7c1;
+
+  --color-accent: #c43d1c;
+  --color-accent-strong: #a3311a;
+  --color-accent-wash: #fbeee9;
+
+  --color-ok: #23704a;
+  --color-warn: #9a5a00;
+  --color-warn-wash: #fdf3e2;
+  --color-danger: #b3261e;
+  --color-danger-wash: #fcecea;
+}
+
+@layer base {
+  html {
+    color-scheme: light dark;
+  }
+
+  body {
+    @apply bg-wash font-sans text-ink antialiased;
+    font-feature-settings: "ss01", "tnum";
+  }
+
+  /* Dark theme follows the operating system; components only consume the tokens above. */
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-ink: #ecebe8;
+      --color-ink-soft: #c7c5c0;
+      --color-ink-muted: #9d9a94;
+      --color-paper: #1b1b1a;
+      --color-wash: #121211;
+      --color-rule: #2d2c2a;
+      --color-rule-strong: #45433f;
+      --color-accent: #f0714f;
+      --color-accent-strong: #ff8a6a;
+      --color-accent-wash: #3a1d15;
+      --color-ok: #6cc49a;
+      --color-warn: #f0b35a;
+      --color-warn-wash: #33260f;
+      --color-danger: #ff8a80;
+      --color-danger-wash: #3a1716;
+    }
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0ms !important;
+      animation-duration: 0ms !important;
+    }
+  }
+}
+
+/* Small set of named building blocks (v4 @utility, so they compose and accept variants). */
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-ink text-paper hover:bg-ink-soft;
+}
+
+@utility btn-accent {
+  @apply btn bg-accent text-white hover:bg-accent-strong;
+}
+
+@utility btn-quiet {
+  @apply btn border border-rule-strong bg-paper text-ink hover:border-ink;
+}
+
+@utility btn-ghost {
+  @apply btn px-2 text-ink-soft hover:bg-wash hover:text-ink;
+}
+
+@utility field {
+  @apply w-full rounded-md border border-rule-strong bg-paper px-3 py-2 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none;
+}
+
+@utility label {
+  @apply text-xs font-medium tracking-wide text-ink-muted uppercase;
+}
+
+@utility chip {
+  @apply inline-flex min-h-9 cursor-pointer items-center rounded-full border border-rule-strong bg-paper px-3 text-sm text-ink-soft transition-colors select-none hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent;
+}
+
+/* Mute the base map so the day routes and numbered markers carry the colour. */
+.leaflet-tile-pane {
+  filter: saturate(0.45) contrast(0.92) brightness(1.03);
+}
+
+@media (prefers-color-scheme: dark) {
+  .leaflet-tile-pane {
+    filter: saturate(0.3) brightness(0.72) contrast(1.1);
+  }
+}
+
+/* Leaflet marker icons are DivIcons; keep the wrapper invisible. */
+.trip-marker {
+  background: transparent;
+  border: 0;
+}
