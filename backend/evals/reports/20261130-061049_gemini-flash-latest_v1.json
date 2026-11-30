@@ -1,0 +1,145 @@
+{
+  "created_at": "2026-11-30T06:10:49+00:00",
+  "model": "gemini-flash-latest",
+  "prompt_version": "v1",
+  "options": {
+    "geo": true,
+    "refine": true
+  },
+  "summary": {
+    "cases": 20,
+    "valid_share": 0.0,
+    "first_try_share": 0.0,
+    "days_match_share": null,
+    "pace_ok_share": null,
+    "budget_share": null,
+    "median_latency_ms": null,
+    "avg_output_tokens": null,
+    "located_share": null,
+    "avg_day_km": null,
+    "long_leg_days_per_trip": null,
+    "refine_kept_share": null
+  },
+  "results": [
+    {
+      "id": "kyoto-food",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "lisbon-weekend",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "rome-history",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "bali-beaches",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "tokyo-family",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "nyc-budget",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "paris-luxury",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "iceland-roadtrip",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "marrakech-markets",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 503"
+    },
+    {
+      "id": "berlin-nightlife",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "hanoi-street-food",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "cape-town",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "mexico-city",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "istanbul-solo",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "jaipur-heritage",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 429"
+    },
+    {
+      "id": "swiss-alps",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 429"
+    },
+    {
+      "id": "singapore-1day",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 429"
+    },
+    {
+      "id": "barcelona-gaudi",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 429"
+    },
+    {
+      "id": "free-text-only",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] no answer in 60.0s"
+    },
+    {
+      "id": "seoul-week",
+      "ok": false,
+      "error": "LLMError",
+      "detail": "[gemini:gemini-flash-latest] API error 429"
+    }
+  ]
+}
