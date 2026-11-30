@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import type { TripPreferences, TripRequest } from "../api/client";
 
@@ -43,13 +43,21 @@ const MAX_DAYS = 14;
 interface Props {
   disabled: boolean;
   onSubmit: (request: TripRequest) => void;
+  /** Text pushed in from outside (e.g. a place picked on the globe). A new object replaces the text. */
+  seed?: { text: string } | null;
 }
 
 /** The trip request: free text plus optional structured preferences. */
-export function TripForm({ disabled, onSubmit }: Props) {
+export function TripForm({ disabled, onSubmit, seed }: Props) {
   const [description, setDescription] = useState("");
   const [prefs, setPrefs] = useState<Prefs>({ interests: [] });
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!seed) return;
+    setDescription(seed.text);
+    setError(null);
+  }, [seed]);
 
   function update<K extends keyof Prefs>(key: K, value: Prefs[K]) {
     setPrefs((current) => ({ ...current, [key]: value }));
