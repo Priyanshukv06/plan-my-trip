@@ -3,8 +3,9 @@ import { Link2Off, Trash2 } from "lucide-react";
 import { Header } from "../components/Header";
 import { ItineraryView } from "../components/ItineraryView";
 import { ErrorNotice } from "../components/Status";
-import { TripMap } from "../components/TripMap";
+import { LazyTripMap } from "../components/LazyMaps";
 import { TripNotes } from "../components/TripNotes";
+import { useActiveDay } from "../hooks/useActiveDay";
 import { useMediaQuery } from "../hooks/useMediaQuery";
 import { useSharedTrip } from "../hooks/useSharedTrip";
 
@@ -13,6 +14,8 @@ export function SharedTripPage({ slug }: { slug: string }) {
   const { state, revoke, remove } = useSharedTrip(slug);
   const wide = useMediaQuery("(min-width: 1024px)");
   const [selected, setSelected] = useState<string | null>(null);
+  const loaded = state.status === "loaded" ? state.trip.itinerary : null;
+  const activeDayId = useActiveDay(loaded?.days.map((d) => d.id) ?? [], wide && Boolean(loaded));
 
   const newTrip = (
     <a href="/" className="btn-accent min-h-9">
@@ -54,13 +57,14 @@ export function SharedTripPage({ slug }: { slug: string }) {
 
   const { trip, canManage } = state;
   const map = (
-    <TripMap
+    <LazyTripMap
       itinerary={trip.itinerary}
       area={null}
       status="ready"
       selectedStopId={selected}
       onSelectStop={setSelected}
-      className={wide ? "h-full" : "h-80"}
+      activeDayId={wide ? activeDayId : null}
+      className={wide ? "h-full" : "h-96"}
     />
   );
 
@@ -71,6 +75,7 @@ export function SharedTripPage({ slug }: { slug: string }) {
         <div className="py-8">
           <ItineraryView
             itinerary={trip.itinerary}
+            activeDayId={activeDayId}
             selection={{ selectedStopId: selected, onSelect: setSelected }}
             map={!wide ? map : undefined}
             notes={<TripNotes itinerary={trip.itinerary} />}
