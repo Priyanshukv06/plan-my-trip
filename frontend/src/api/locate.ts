@@ -13,10 +13,17 @@ export interface DestinationArea extends LatLng {
   east: number;
 }
 
+/**
+ * How a stop's map position was obtained. `approximate` and `provided` have coordinates
+ * (neither is a verified venue location); `unresolved` and `skipped` have none.
+ */
+export type LocateStatus = "approximate" | "provided" | "unresolved" | "skipped";
+const STATUSES: readonly LocateStatus[] = ["approximate", "provided", "unresolved", "skipped"];
+
 export type LocateUpdate =
   | { type: "area"; area: DestinationArea | null }
-  | { type: "point"; stopId: string; point: LatLng | null }
-  | { type: "done"; found: number; missing: number };
+  | { type: "point"; stopId: string; point: LatLng | null; status: LocateStatus }
+  | { type: "done"; found: number; missing: number; skipped: number };
 
 const IDLE_TIMEOUT_MS = 30_000; // uncached lookups arrive about once per second
 
@@ -39,10 +46,18 @@ export function toLocateUpdate(event: string, data: string): LocateUpdate | null
   }
   if (event === "point" && typeof payload.stop_id === "string") {
     const point = isNumber(payload.lat) && isNumber(payload.lng) ? { lat: payload.lat, lng: payload.lng } : null;
-    return { type: "point", stopId: payload.stop_id, point };
+    const declared = STATUSES.find((s) => s === payload.status);
+    // Older servers send no status: infer it from whether coordinates came back.
+    const status: LocateStatus = declared ?? (point ? "approximate" : "unresolved");
+    return { type: "point", stopId: payload.stop_id, point: status === "unresolved" || status === "skipped" ? null : point, status };
   }
   if (event === "done") {
-    return { type: "done", found: Number(payload.found) || 0, missing: Number(payload.missing) || 0 };
+    return {
+      type: "done",
+      found: Number(payload.found) || 0,
+      missing: Number(payload.missing) || 0,
+      skipped: Number(payload.skipped) || 0,
+    };
   }
   return null;
 }

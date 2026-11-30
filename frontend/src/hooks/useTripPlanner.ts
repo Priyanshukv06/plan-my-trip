@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef } from "react";
 import type { ApiError, Day, Itinerary, TripRequest } from "../api/client";
-import { refineItinerary, streamItinerary, type StreamUpdate } from "../api/itineraries";
-import { locateStops, type DestinationArea, type LatLng } from "../api/locate";
+import { refineItinerary, streamItinerary, type RefineOptions, type StreamUpdate } from "../api/itineraries";
+import { locateStops, type DestinationArea, type LatLng, type LocateStatus } from "../api/locate";
 import { fetchTripWeather, type TripWeather } from "../api/weather";
 import { moveStop, removeStop, setStopPoint, withoutEmptyDays } from "../lib/editItinerary";
 
@@ -26,6 +26,8 @@ export interface PlannerState {
   /** Map data: the destination's area and progress of locating the stops. */
   mapArea: DestinationArea | null;
   mapStatus: MapStatus;
+  /** How each stop was placed on the map (absent until its lookup finished). */
+  locationStatus: Record<string, LocateStatus>;
   /** Per-day weather, fetched only when the trip has a start date. Never blocks the plan. */
   weather: TripWeather | null;
 }
@@ -41,7 +43,7 @@ type Action =
   | { type: "edit"; itinerary: Itinerary }
   | { type: "locate-start" }
   | { type: "locate-area"; area: DestinationArea | null }
-  | { type: "locate-point"; stopId: string; point: LatLng | null }
+  | { type: "locate-point"; stopId: string; point: LatLng | null; status: LocateStatus }
   | { type: "locate-end" }
   | { type: "weather"; weather: TripWeather | null };
 
@@ -56,6 +58,7 @@ export const initialPlannerState: PlannerState = {
   refineError: null,
   mapArea: null,
   mapStatus: "idle",
+  locationStatus: {},
   weather: null,
 };
 
@@ -89,6 +92,7 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
         version: state.version + 1,
         mapArea: null,
         mapStatus: "idle",
+        locationStatus: {},
         weather: null,
       };
     case "failure":
@@ -104,12 +108,14 @@ export function plannerReducer(state: PlannerState, action: Action): PlannerStat
     case "edit":
       return { ...state, itinerary: action.itinerary };
     case "locate-start":
-      return { ...state, mapStatus: "locating" };
+      return { ...state, mapStatus: "locating", locationStatus: {} };
     case "locate-area":
       return { ...state, mapArea: action.area ?? state.mapArea };
-    case "locate-point":
-      if (!state.itinerary || !action.point) return state;
-      return { ...state, itinerary: setStopPoint(state.itinerary, action.stopId, action.point) };
+    case "locate-point": {
+      const locationStatus = { ...state.locationStatus, [action.stopId]: action.status };
+      if (!state.itinerary || !action.point) return { ...state, locationStatus };
+      return { ...state, locationStatus, itinerary: setStopPoint(state.itinerary, action.stopId, action.point) };
+    }
     case "locate-end":
       return { ...state, mapStatus: "ready" };
     case "weather":
@@ -158,7 +164,8 @@ export function useTripPlanner() {
     void locateStops(itinerary, controller.signal, (update) => {
       if (!isCurrent()) return;
       if (update.type === "area") dispatch({ type: "locate-area", area: update.area });
-      else if (update.type === "point") dispatch({ type: "locate-point", stopId: update.stopId, point: update.point });
+      else if (update.type === "point")
+        dispatch({ type: "locate-point", stopId: update.stopId, point: update.point, status: update.status });
     }).then(() => {
       if (isCurrent()) dispatch({ type: "locate-end" });
     });
@@ -190,7 +197,7 @@ export function useTripPlanner() {
   }, [generate, state.lastRequest]);
 
   const refine = useCallback(
-    async (instruction: string) => {
+    async (instruction: string, options: RefineOptions = {}) => {
       if (!state.itinerary) return;
       // Starting a refine aborts whatever request is running; never abandon a new plan midway.
       if (state.status === "loading" || state.status === "streaming") return;
@@ -198,7 +205,7 @@ export function useTripPlanner() {
       if (current.days.length === 0) return;
       const { signal, isCurrent } = begin();
       dispatch({ type: "refine-start" });
-      const result = await refineItinerary(current, instruction, signal, state.lastRequest?.preferences);
+      const result = await refineItinerary(current, instruction, signal, state.lastRequest?.preferences, options);
       if (!isCurrent()) return;
       if (result.ok) {
         dispatch({ type: "refine-success", itinerary: result.data });

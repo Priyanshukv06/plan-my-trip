@@ -100,6 +100,43 @@ test("refine sends the edited plan and replaces it on success", async () => {
   expect(result.current.isRefining).toBe(false);
 });
 
+test("a single-day refine sends the target day and the day-count option", async () => {
+  const { calls } = routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary("Original"))],
+    [REFINE]: [() => jsonResponse(makeItinerary("Refined"))],
+  });
+  const { result } = renderHook(() => useTripPlanner());
+
+  await act(() => result.current.generate({ description: "Kyoto", preferences: { days: 1 } }));
+  await act(() => result.current.refine("More food", { targetDayId: "d1" }));
+  await act(() => result.current.refine("Add a day", { allowDayCountChange: true }));
+
+  const [first, second] = calls(REFINE);
+  expect(first).toMatchObject({ target_day_id: "d1", preferences: { days: 1 } });
+  expect(first.allow_day_count_change).toBeUndefined();
+  expect(second).toMatchObject({ allow_day_count_change: true });
+  expect(second.target_day_id).toBeUndefined();
+});
+
+test("map statuses are tracked per stop", async () => {
+  routeFetch({
+    [STREAM]: [() => streamFor(makeItinerary())],
+    [LOCATE]: [
+      () =>
+        sseResponse([
+          ["area", {}],
+          ["point", { stop_id: "d1-s1", status: "unresolved", lat: null, lng: null }],
+          ["done", { found: 0, missing: 1, skipped: 0 }],
+        ]),
+    ],
+  });
+  const { result } = renderHook(() => useTripPlanner());
+  await act(() => result.current.generate({ description: "Kyoto" }));
+  await waitFor(() => expect(result.current.mapStatus).toBe("ready"));
+  expect(result.current.locationStatus).toEqual({ "d1-s1": "unresolved" });
+  expect(result.current.itinerary?.days[0]?.stops[0]?.lat ?? null).toBeNull();
+});
+
 test("a failed refine keeps the current plan and reports the error separately", async () => {
   routeFetch({
     [STREAM]: [() => streamFor(makeItinerary("Original"))],

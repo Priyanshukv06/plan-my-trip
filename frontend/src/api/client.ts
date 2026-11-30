@@ -25,6 +25,11 @@ export type ApiErrorCode =
   | "weather_unavailable"
   | "trip_not_found"
   | "storage_unavailable"
+  | "unauthorized"
+  | "conflict"
+  | "not_found"
+  | "not_ready"
+  | "request_timeout"
   | "aborted"
   | "unknown";
 
@@ -53,6 +58,11 @@ const MESSAGES: Record<ApiErrorCode, string> = {
   weather_unavailable: "Weather data isn't available right now.",
   trip_not_found: "That trip doesn't exist or the link is wrong.",
   storage_unavailable: "Saving trips isn't available right now.",
+  unauthorized: "This device doesn't have permission to manage that trip.",
+  conflict: "That save conflicts with an earlier one. Try saving again.",
+  not_found: "That page doesn't exist.",
+  not_ready: "The planner is starting up. Try again in a moment.",
+  request_timeout: "The request took too long. Try again.",
   aborted: "Request cancelled.",
   unknown: "Something went wrong. Try again.",
 };
@@ -115,26 +125,35 @@ export function linkedController(outer: AbortSignal): [AbortController, () => vo
   return [controller, () => outer.removeEventListener("abort", forward)];
 }
 
-export async function postJson<T>(
-  path: string,
-  body: unknown,
-  options: { signal: AbortSignal; isValid: (v: unknown) => v is T; timeoutMs?: number },
-): Promise<ApiResult<T>> {
+export interface RequestOptions<T> {
+  signal: AbortSignal;
+  /** Runtime check for the success body. Omit for endpoints that answer 204 No Content. */
+  isValid?: (v: unknown) => v is T;
+  timeoutMs?: number;
+  method?: "GET" | "POST" | "DELETE";
+  headers?: Record<string, string>;
+}
+
+/** One JSON request with timeout, abort and error mapping. A 204 resolves to `undefined`. */
+export async function requestJson<T>(path: string, body: unknown, options: RequestOptions<T>): Promise<ApiResult<T>> {
   const [controller, unlink] = linkedController(options.signal);
   const timer = inactivityTimer(controller, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+  const method = options.method ?? "POST";
 
   try {
     let response: Response;
     try {
       response = await fetch(path, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        method,
+        headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...options.headers },
+        body: body === undefined ? undefined : JSON.stringify(body),
         signal: controller.signal,
       });
     } catch {
       return { ok: false, error: errorFor(timer.timedOut ? "timeout" : options.signal.aborted ? "aborted" : "network") };
     }
+
+    if (response.status === 204) return { ok: true, data: undefined as T };
 
     let payload: unknown;
     try {
@@ -145,10 +164,18 @@ export async function postJson<T>(
     }
 
     if (!response.ok) return { ok: false, error: errorFromBody(payload) };
-    if (!options.isValid(payload)) return { ok: false, error: errorFor("invalid_response") };
-    return { ok: true, data: payload };
+    if (options.isValid && !options.isValid(payload)) return { ok: false, error: errorFor("invalid_response") };
+    return { ok: true, data: payload as T };
   } finally {
     timer.stop();
     unlink();
   }
+}
+
+export function postJson<T>(
+  path: string,
+  body: unknown,
+  options: { signal: AbortSignal; isValid: (v: unknown) => v is T; timeoutMs?: number },
+): Promise<ApiResult<T>> {
+  return requestJson(path, body, { ...options, method: "POST" });
 }

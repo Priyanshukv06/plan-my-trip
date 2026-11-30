@@ -18,9 +18,29 @@ export function generateItinerary(request: TripRequest, signal: AbortSignal) {
   return postJson("/api/itineraries/generate", request, { signal, isValid: looksLikeItinerary });
 }
 
+export interface RefineOptions {
+  /** Change only this day; every other day comes back exactly as sent. */
+  targetDayId?: string;
+  /** Allow the AI to add or remove days (otherwise the day count is kept). */
+  allowDayCountChange?: boolean;
+}
+
 /** POST /api/itineraries/refine: send the plan as the user sees it plus one instruction. */
-export function refineItinerary(itinerary: Itinerary, instruction: string, signal: AbortSignal, preferences?: TripRequest["preferences"]) {
-  return postJson("/api/itineraries/refine", { itinerary, instruction, ...(preferences ? { preferences } : {}) }, { signal, isValid: looksLikeItinerary });
+export function refineItinerary(
+  itinerary: Itinerary,
+  instruction: string,
+  signal: AbortSignal,
+  preferences?: TripRequest["preferences"],
+  options: RefineOptions = {},
+) {
+  const body = {
+    itinerary,
+    instruction,
+    ...(preferences ? { preferences } : {}),
+    ...(options.targetDayId ? { target_day_id: options.targetDayId } : {}),
+    ...(options.allowDayCountChange ? { allow_day_count_change: true } : {}),
+  };
+  return postJson("/api/itineraries/refine", body, { signal, isValid: looksLikeItinerary });
 }
 
 export type StreamUpdate = { type: "start" } | { type: "day"; day: Day } | { type: "retry" };
