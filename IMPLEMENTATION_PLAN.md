@@ -275,3 +275,139 @@ a free subdomain. **Done when:** the live URL passes the smoke checks.
 - README: architecture diagram, decisions, evaluation results, screenshots, live link,
   honest history line ("built after an earlier collaborative prototype").
 - A short write-up of the bugs found and fixed with numbers (fallback, geocoding, evals).
+
+---
+
+## 6. Dependency plan (every remaining task)
+
+Read this section to know what can start now and what waits for what.
+"Depends on" lists only real blockers. Anything without a blocker can start immediately.
+
+### 6.1 Inputs from you (U)
+Collect these early; each one unblocks a whole branch.
+
+| ID | Input | Unblocks | Effort for you |
+|---|---|---|---|
+| U1 | OK to migrate Neon to `0003` | A1 → all live testing, evals, deploy | One word |
+| U2 | Empty GitHub repo URL | B1 → CI, branch protection | 2 min |
+| U3 | Design choices: styling system, look and feel, layout | D1 → all UI design | 5 min |
+| U4 | AWS: budget alert, then launch EC2 in ap-southeast-1 (I give exact steps) | E1, E2 → all server work | 20 min |
+| U5 | Domain or free subdomain (e.g. DuckDNS) | E3 → HTTPS | 5 min |
+| U6 | Pick the default model after seeing A3 numbers | A4 | One word |
+| U7 | (Optional) email for the Nominatim User-Agent | E5 | One line in `.env` |
+
+### 6.2 Tasks
+
+**A. Real-database baseline**
+
+| ID | Task | Depends on |
+|---|---|---|
+| A1 | Migrate Neon to `0003`; `/api/ready` reports ready | U1 |
+| A2 | Update live smoke scripts to the new contracts and run them all | A1 |
+| A3 | Re-run the 20-case evaluation; commit the post-hardening report | A1 |
+| A4 | Set default and fallback model in `.env.example` from the numbers | A3, U6 |
+
+**B. GitHub and CI**
+
+| ID | Task | Depends on |
+|---|---|---|
+| B1 | Add remote, push `main` | U2 |
+| B2 | Fix anything that fails only on Linux CI (incl. the Postgres job) | B1 |
+| B3 | Branch protection: CI required on `main` | B2 |
+
+**C. Frontend catch-up (plain UI, mocked tests + one live check)**
+
+| ID | Task | Depends on |
+|---|---|---|
+| C1 | API client: save (token + idempotency key made in the browser first), load, revoke, delete | – |
+| C2 | Save & share UI; keep the management token in localStorage per slug | C1 |
+| C3 | Shared-trip view at `/t/<slug>` (read-only, plus "not found / revoked") | C1 |
+| C4 | Revoke and delete controls (only where a token exists) | C2 |
+| C5 | Single-day refine (`target_day_id`) and "allow changing number of days" | – |
+| C6 | Show map statuses (approximate / unresolved / skipped) and "weather unavailable" | – |
+| C7 | Clear messages for 429 busy, capacity and not-ready errors | – |
+| C8 | Live check of C1–C7 against the real backend | A1, C1–C7 |
+
+**D. UI design**
+
+| ID | Task | Depends on |
+|---|---|---|
+| D1 | Install the chosen styling system; design tokens; light/dark from the OS | U3 |
+| D2 | App layout (proposed: itinerary left, sticky map right; stacked on mobile) | D1, C2–C7 |
+| D3 | Style every component (form, days, stops, map, weather, refine, share) | D2 |
+| D4 | Drag-and-drop stop reordering (keeps keyboard Up/Down as fallback) | D2 |
+| D5 | Accessibility and responsive pass (375 px, focus, 44 px targets, reduced motion) | D3, D4 |
+
+**E. Deploy (AWS Singapore)**
+
+| ID | Task | Depends on |
+|---|---|---|
+| E1 | AWS budget alert | U4 |
+| E2 | EC2 Ubuntu, Elastic IP, security group (22 your IP, 80/443) | E1 |
+| E3 | Point the domain at the Elastic IP | E2, U5 |
+| E4 | Server setup: service user, Python 3.13, nginx, venv from `requirements-runtime.lock` | E2 |
+| E5 | `/etc/trip-planner.env` (production mode, CORS, User-Agent, secrets) | E4, A1, U7 |
+| E6 | HTTPS with certbot; nginx from `deploy/nginx.conf` | E3, E4 |
+| E7 | **Pipeline rehearsal:** deploy the current plain UI end to end | E5, E6, B2 |
+| E8 | Release: deploy the designed UI | E7, D5 |
+| E9 | Verify on the server: streaming day by day, cancel, `/api/ready`, rate limits | E8 |
+| E10 | First backup with `scripts.backup_db`, stored off the server | E9 |
+
+**F. AI depth (each judged against the A3 baseline)**
+
+| ID | Task | Depends on |
+|---|---|---|
+| F1 | Prompt v2 for geography (fewer long hops); evaluate v1 vs v2 | A3 |
+| F2 | Weather "agent mode" with Gemini function calling; compare with the data-built loop | A3 |
+| F3 | (Optional) second LLM provider behind the interface; evaluate it | A3 |
+| F4 | Pick winners, set them as defaults, commit the reports | F1, F2 (F3 if done) |
+
+**G. Portfolio**
+
+| ID | Task | Depends on |
+|---|---|---|
+| G1 | Screenshots and a short demo GIF | D5 |
+| G2 | README: architecture diagram, decisions, eval results, live link, history line | E9, F4, G1 |
+| G3 | Write-up of bugs found and fixed, with numbers | F4 |
+
+### 6.3 Graph
+
+```
+U1 ─ A1 ─┬─ A2
+         ├─ A3 ─┬─ A4 (U6)
+         │      ├─ F1 ─┐
+         │      ├─ F2 ─┼─ F4 ─┬─ G3
+         │      └─ F3 ─┘      │
+         ├─ C8 ◄── C1..C7     │
+         └─ E5                │
+U2 ─ B1 ─ B2 ─ B3             │
+      B2 ───────────────► E7  │
+C1 ─┬─ C2 ─ C4                │
+    └─ C3          C5 C6 C7   │   (no blockers)
+U3 ─ D1 ─ D2 ◄── C2..C7       │
+          D2 ─┬─ D3 ─┐        │
+              └─ D4 ─┴─ D5 ─┬─ E8 ─ E9 ─ E10
+                            └─ G1         │
+U4 ─ E1 ─ E2 ─┬─ E4 ─ E5 ─┐               │
+              └─ E3 (U5)  ├─ E6 ─ E7 ─ E8 │
+                          └───────────────┘
+                              G2 ◄── E9, F4, G1
+```
+
+### 6.4 Build order (waves)
+Everything in a wave can run in parallel; a wave starts when its inputs are in.
+
+| Wave | Me | You |
+|---|---|---|
+| 1 | A1, A2 (after U1); C1, C5, C6, C7 (no inputs) | U1, U2, U4 (budget alert + EC2) |
+| 2 | A3; B1–B3; C2–C4; C8; E4 | U5, U6, U3 |
+| 3 | A4; D1–D4; E5–E7 (plain-UI rehearsal); F1, F2 | Review the live rehearsal |
+| 4 | D5; E8–E10; F4 | Approve the design |
+| 5 | G1–G3 | Final review |
+
+**Critical path** (the longest chain, so delays here delay the finish):
+C1 → C2 → D2 → D3 → D5 → E8 → E9 → G2. Keep design decisions (U3) and the domain (U5) moving so this chain never waits.
+
+**Why the deploy rehearsal (E7) comes before the design:** server problems (TLS, nginx
+buffering, systemd) surface while the UI is still simple, so the final release (E8) is only
+a frontend swap.
