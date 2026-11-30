@@ -394,6 +394,17 @@ U4 ─ E1 ─ E2 ─┬─ E4 ─ E5 ─┐               │
                               G2 ◄── E9, F4, G1
 ```
 
+### 6.3a Progress (30 November 2026)
+- Done: A1 (Neon at `0003`, `/api/ready` ready), A2 (all six live smoke scripts pass), A3,
+  B1–B2 (pushed to `Priyanshukv06/plan-my-trip`, CI green), C1–C7, D1–D4 (Tailwind v4 redesign).
+- A3 result, 20 cases with geo and refine checks:
+  - `gemini-flash-latest`: 0/20 (503 overloaded, 60 s timeouts, 429 quota). Unusable today.
+  - `gemini-flash-lite-latest`: 20/20 valid on first try, day count and pace 100%, refine kept
+    100% of untouched stops, median 5.5 s, 78.5% of stops on the map (88.7% before hardening).
+- Open: the geocoding share fell by 10 points after hardening; investigate in F1 (likely the new
+  120 s per-request lookup deadline under evaluation concurrency, or the stricter precision rules).
+- Waiting on you: U6 (confirm lite as default), D5 review of the design, then U4/U5 for deploy.
+
 ### 6.4 Build order (waves)
 Everything in a wave can run in parallel; a wave starts when its inputs are in.
 
