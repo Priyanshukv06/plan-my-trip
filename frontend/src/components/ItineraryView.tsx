@@ -46,6 +46,7 @@ export function ItineraryView({
   map,
   actions,
   notes,
+  activeDayId = null,
   ...list
 }: Omit<ListProps, "days"> & {
   itinerary: Itinerary;
@@ -55,6 +56,8 @@ export function ItineraryView({
   actions?: ReactNode;
   /** Rendered after the days (budget, packing, tips). */
   notes?: ReactNode;
+  /** The day being read; highlighted in the day navigation. */
+  activeDayId?: string | null;
 }) {
   const stopCount = itinerary.days.reduce((n, d) => n + d.stops.length, 0);
   return (
@@ -82,12 +85,16 @@ export function ItineraryView({
       {map}
 
       {itinerary.days.length > 1 && (
-        <nav aria-label="Jump to day" className="-mx-1 flex gap-1 overflow-x-auto pb-1">
+        <nav
+          aria-label="Jump to day"
+          className="sticky top-14 z-20 -mx-1 flex gap-1 overflow-x-auto border-b border-rule bg-wash/90 px-1 py-2 backdrop-blur"
+        >
           {itinerary.days.map((day) => (
             <a
               key={day.id}
               href={`#${day.id}-heading`}
-              className="flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-ink-soft hover:bg-paper hover:text-ink"
+              aria-current={activeDayId === day.id ? "location" : undefined}
+              className="flex shrink-0 items-center gap-2 rounded-md px-2.5 py-1.5 text-sm text-ink-soft transition-colors hover:bg-paper hover:text-ink aria-[current]:bg-paper aria-[current]:text-ink aria-[current]:shadow-sm"
             >
               <span aria-hidden className="size-2 rounded-full" style={{ background: dayColor(day.day_number) }} />
               Day {day.day_number}
@@ -116,7 +123,7 @@ export function DayList({ days, editing, selection, weather, locationStatus, day
   return (
     <div className="space-y-12">
       {days.map((day) => (
-        <section key={day.id} aria-labelledby={`${day.id}-heading`} className="scroll-mt-20">
+        <section key={day.id} data-day-id={day.id} aria-labelledby={`${day.id}-heading`} className="animate-rise scroll-mt-32">
           <header className="mb-5 border-b border-rule pb-3">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span
@@ -225,8 +232,12 @@ function StopRow({
       ref={sortable.setNodeRef}
       id={`stop-${stop.id}`}
       aria-current={selected ? "true" : undefined}
-      style={{ transform: CSS.Transform.toString(sortable.transform), transition: sortable.transition }}
-      className={`group relative grid grid-cols-[3.75rem_1.75rem_minmax(0,1fr)] gap-x-3 rounded-md py-3 pr-2 sm:grid-cols-[4.5rem_1.75rem_minmax(0,1fr)] ${selected ? "bg-paper ring-1 ring-ink" : ""
+      style={{
+        transform: CSS.Transform.toString(sortable.transform),
+        transition: sortable.transition,
+        animationDelay: `${120 + index * 70}ms`,
+      }}
+      className={`group animate-rise relative grid grid-cols-[3.75rem_1.75rem_minmax(0,1fr)] gap-x-3 rounded-md py-3 pr-2 sm:grid-cols-[4.5rem_1.75rem_minmax(0,1fr)] ${selected ? "bg-paper ring-1 ring-ink" : ""
         } ${sortable.isDragging ? "z-10 bg-paper shadow-lg" : ""}`}
     >
       <p className="pt-0.5 text-right font-mono text-xs text-ink-muted sm:text-sm">{stop.time}</p>
