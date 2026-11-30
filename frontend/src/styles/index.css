@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 /* Self-hosted fonts (no third-party font CDN). */
-@import "@fontsource-variable/newsreader";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource/instrument-serif/400.css";
+@import "@fontsource/instrument-serif/400-italic.css";
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
@@ -9,38 +11,55 @@
 @import "@fontsource/ibm-plex-mono/500.css";
 
 /*
- * Design direction: an editorial travel guide crossed with a transit timetable.
- * - Newsreader (serif) for headings, IBM Plex Sans for text, IBM Plex Mono for times/prices.
- * - Near-black ink on white, one vermilion accent, per-day route colours from the map.
- * - Hairline rules instead of floating shadowed cards; motion only where it explains a change.
+ * Design direction: a travel poster at sunset.
+ * - Bricolage Grotesque for headlines, Instrument Serif italics for the emotional words,
+ *   IBM Plex Sans for reading, IBM Plex Mono for times and prices.
+ * - Two gradients carry the brand: "sunset" (coral to saffron) for actions and "lagoon"
+ *   (teal to sky) for information. Every day and every stop category has its own colour.
+ * - Motion explains: things arrive in reading order, numbers count to their value, the map flies.
  */
 @theme {
-  --font-display: "Newsreader Variable", Georgia, serif;
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
   --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --color-ink: #191817;
-  --color-ink-soft: #4a4844;
-  --color-ink-muted: #6b6862;
+  --color-ink: #16142b;
+  --color-ink-soft: #45425e;
+  --color-ink-muted: #6c6884;
   --color-paper: #ffffff;
-  --color-wash: #f3f3f1;
-  --color-rule: #e2e1dd;
-  --color-rule-strong: #c9c7c1;
+  --color-wash: #f5f6fb;
+  --color-rule: #e5e4ef;
+  --color-rule-strong: #ccc9de;
 
-  --color-accent: #c43d1c;
-  --color-accent-strong: #a3311a;
-  --color-accent-wash: #fbeee9;
+  --color-accent: #ff5a36;
+  --color-accent-strong: #e5421f;
+  --color-accent-wash: #fff0eb;
 
-  --color-ok: #23704a;
-  --color-warn: #9a5a00;
-  --color-warn-wash: #fdf3e2;
-  --color-danger: #b3261e;
-  --color-danger-wash: #fcecea;
+  --color-sun: #ffb020;
+  --color-sea: #00b3a4;
+  --color-sky: #3d7bff;
+  --color-berry: #ff4d8d;
+  --color-leaf: #2fb36a;
+  --color-night: #0d1226;
+
+  --color-ok: #198754;
+  --color-warn: #b86e00;
+  --color-warn-wash: #fff5e0;
+  --color-danger: #d92d20;
+  --color-danger-wash: #fff0ee;
+
+  --shadow-soft: 0 1px 2px rgb(22 20 43 / 0.05), 0 8px 24px -8px rgb(22 20 43 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(22 20 43 / 0.06), 0 18px 40px -12px rgb(22 20 43 / 0.22);
+  --shadow-glow: 0 10px 30px -8px rgb(255 90 54 / 0.55);
 }
 
 @layer base {
   html {
     color-scheme: light dark;
+    --sunset: linear-gradient(120deg, #ff3d6e 0%, #ff5a36 45%, #ffb020 100%);
+    --lagoon: linear-gradient(120deg, #00b3a4 0%, #3d7bff 100%);
+    --dusk: linear-gradient(120deg, #3d7bff 0%, #8a5cff 50%, #ff4d8d 100%);
   }
 
   body {
@@ -48,30 +67,42 @@
     font-feature-settings: "ss01", "tnum";
   }
 
-  /* Dark theme follows the operating system; components only consume the tokens above. */
+  h1,
+  h2,
+  h3 {
+    font-optical-sizing: auto;
+  }
+
+  /* Dark theme follows the operating system: a deep night sky with brighter accents. */
   @media (prefers-color-scheme: dark) {
     :root {
-      --color-ink: #ecebe8;
-      --color-ink-soft: #c7c5c0;
-      --color-ink-muted: #9d9a94;
-      --color-paper: #1b1b1a;
-      --color-wash: #121211;
-      --color-rule: #2d2c2a;
-      --color-rule-strong: #45433f;
-      --color-accent: #f0714f;
-      --color-accent-strong: #ff8a6a;
-      --color-accent-wash: #3a1d15;
-      --color-ok: #6cc49a;
-      --color-warn: #f0b35a;
-      --color-warn-wash: #33260f;
-      --color-danger: #ff8a80;
-      --color-danger-wash: #3a1716;
+      --color-ink: #f2f1fb;
+      --color-ink-soft: #c9c7dc;
+      --color-ink-muted: #9894b0;
+      --color-paper: #151a31;
+      --color-wash: #0b0f20;
+      --color-rule: #252b47;
+      --color-rule-strong: #3a4166;
+      --color-accent: #ff7452;
+      --color-accent-strong: #ff9273;
+      --color-accent-wash: #3a1b19;
+      --color-ok: #5fd39a;
+      --color-warn: #ffc45c;
+      --color-warn-wash: #33270e;
+      --color-danger: #ff8a7d;
+      --color-danger-wash: #3a1718;
+      --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
+      --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px -12px rgb(0 0 0 / 0.7);
     }
   }
 
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-accent) 30%, transparent);
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -82,41 +113,244 @@
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
       animation-delay: 0ms !important;
+      animation-iteration-count: 1 !important;
     }
   }
 }
 
 /* Small set of named building blocks (v4 @utility, so they compose and accept variants). */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
 }
 
 @utility btn-primary {
-  @apply btn bg-ink text-paper hover:bg-ink-soft;
+  @apply btn bg-ink text-paper hover:-translate-y-px hover:shadow-[var(--shadow-lift)];
 }
 
+/* The main call to action: a sunset gradient with a soft glow and a light sweep on hover. */
 @utility btn-accent {
-  @apply btn bg-accent text-white hover:bg-accent-strong;
+  @apply btn relative overflow-hidden text-white shadow-[var(--shadow-glow)] hover:-translate-y-0.5 active:translate-y-0;
+  background: var(--sunset);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
+  transition:
+    background-position 400ms ease,
+    translate 200ms ease,
+    box-shadow 200ms ease;
+
+  &:hover:not(:disabled) {
+    background-position: 100% 50%;
+  }
 }
 
 @utility btn-quiet {
-  @apply btn border border-rule-strong bg-paper text-ink hover:border-ink;
+  @apply btn border border-rule-strong bg-paper text-ink shadow-[var(--shadow-soft)] hover:-translate-y-px hover:border-ink;
 }
 
 @utility btn-ghost {
-  @apply btn px-2 text-ink-soft hover:bg-wash hover:text-ink;
+  @apply btn rounded-lg px-2 font-medium text-ink-soft hover:bg-wash hover:text-ink;
 }
 
 @utility field {
-  @apply w-full rounded-md border border-rule-strong bg-paper px-3 py-2 text-base text-ink placeholder:text-ink-muted focus:border-ink focus:outline-none;
+  @apply w-full rounded-xl border border-rule-strong bg-paper px-3.5 py-2.5 text-base text-ink transition-shadow placeholder:text-ink-muted focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-accent)_18%,transparent)] focus:outline-none;
 }
 
 @utility label {
-  @apply text-xs font-medium tracking-wide text-ink-muted uppercase;
+  @apply text-xs font-semibold tracking-wide text-ink-muted uppercase;
 }
 
+/* Choice chips. The chosen one takes its own colour (--chip), defaulting to the sunset accent. */
 @utility chip {
-  @apply inline-flex min-h-9 cursor-pointer items-center rounded-full border border-rule-strong bg-paper px-3 text-sm text-ink-soft transition-colors select-none hover:border-ink has-checked:border-ink has-checked:bg-ink has-checked:text-paper has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent;
+  @apply inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full border border-rule-strong bg-paper px-3.5 text-sm font-medium text-ink-soft transition-all duration-200 select-none hover:-translate-y-px hover:border-[var(--chip,var(--color-accent))] hover:text-ink has-checked:border-transparent has-checked:text-white has-checked:shadow-[0_6px_16px_-6px_var(--chip,var(--color-accent))] has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent;
+
+  &:has(:checked) {
+    background: var(--chip, var(--sunset));
+  }
+}
+
+@utility card {
+  @apply rounded-2xl border border-rule bg-paper shadow-[var(--shadow-soft)];
+}
+
+@utility glass {
+  @apply border border-white/60 shadow-[var(--shadow-lift)] backdrop-blur-xl;
+  background: color-mix(in oklab, var(--color-paper) 78%, transparent);
+
+  @media (prefers-color-scheme: dark) {
+    border-color: rgb(255 255 255 / 0.08);
+  }
+}
+
+@utility text-sunset {
+  background: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility text-lagoon {
+  background: var(--lagoon);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* ---------- Atmosphere ---------- */
+
+/* Slow-drifting colour fields behind the hero. Pure CSS, GPU-friendly, paused for reduced motion. */
+.aurora {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Soft radial gradients rather than blur() filters: same glow, far cheaper to paint. */
+.aurora span {
+  position: absolute;
+  border-radius: 999px;
+  background: radial-gradient(circle at center, var(--blob) 0%, transparent 68%);
+  opacity: 0.5;
+  will-change: transform;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+
+.aurora span:nth-child(1) {
+  width: 42rem;
+  height: 42rem;
+  left: -12rem;
+  top: -16rem;
+  --blob: #ff5a36;
+  opacity: 0.55;
+}
+
+.aurora span:nth-child(2) {
+  width: 36rem;
+  height: 36rem;
+  right: -10rem;
+  top: -8rem;
+  --blob: #ffb020;
+  opacity: 0.5;
+  animation-duration: 26s;
+  animation-delay: -6s;
+}
+
+.aurora span:nth-child(3) {
+  width: 38rem;
+  height: 38rem;
+  left: 30%;
+  top: 20rem;
+  --blob: #00b3a4;
+  opacity: 0.4;
+  animation-duration: 30s;
+  animation-delay: -12s;
+}
+
+.aurora span:nth-child(4) {
+  width: 30rem;
+  height: 30rem;
+  right: 10%;
+  top: 30rem;
+  --blob: #3d7bff;
+  opacity: 0.38;
+  animation-duration: 24s;
+  animation-delay: -3s;
+}
+
+@media (prefers-color-scheme: dark) {
+  .aurora span {
+    opacity: 0.4 !important;
+  }
+}
+
+@keyframes drift {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+
+  50% {
+    transform: translate3d(6rem, 3rem, 0) scale(1.12);
+  }
+
+  100% {
+    transform: translate3d(-4rem, 5rem, 0) scale(0.94);
+  }
+}
+
+/* Slow push-in on hero photos (the "Ken Burns" effect). */
+@keyframes photo-drift {
+  from {
+    scale: 1.04;
+    translate: 0 0;
+  }
+
+  to {
+    scale: 1.16;
+    translate: -2% -1.5%;
+  }
+}
+
+.photo-drift {
+  animation: photo-drift 24s ease-in-out infinite alternate;
+}
+
+/* The hero's landmark photo: soft, and fading out towards the form and the globe. */
+.hero-photo {
+  opacity: 0.3;
+  mask-image: radial-gradient(130% 85% at 0% 0%, black 25%, transparent 72%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .hero-photo {
+    opacity: 0.32;
+  }
+}
+
+/* Faint dotted grid, like the graticule on a chart. */
+.graticule {
+  background-image: radial-gradient(color-mix(in oklab, var(--color-ink) 12%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+}
+
+/* Endless row of destination postcards. */
+@keyframes marquee {
+  to {
+    translate: -50% 0;
+  }
+}
+
+.marquee-track {
+  animation: marquee 48s linear infinite;
+}
+
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+
+/* Without motion the row stands still, so let it scroll by hand (and to a focused card). */
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    overflow-x: auto !important;
+  }
+
+  .marquee-track {
+    animation: none !important;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, var(--color-rule) 0%, color-mix(in oklab, var(--color-rule) 40%, var(--color-paper)) 50%, var(--color-rule) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
 }
 
 /* ---------- Motion ---------- */
@@ -198,6 +432,25 @@
 
   .maplibregl-ctrl-attrib-button {
     filter: invert(1);
+  }
+}
+
+/* Behind the globe: a pale dawn sky by day, a starry night in dark mode. */
+.globe-panel {
+  background: radial-gradient(circle at 50% 42%, #dfe9ff 0%, #f3efff 42%, #fff4ec 78%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .globe-panel {
+    background:
+      radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%),
+      radial-gradient(1px 1px at 78% 12%, #fff8 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 88% 64%, #fffa 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 72%, #fff7 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 88%, #fff6 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 6% 48%, #fff8 50%, transparent 51%),
+      radial-gradient(1px 1px at 94% 34%, #fff7 50%, transparent 51%),
+      radial-gradient(circle at 50% 42%, #1f2c66 0%, #121838 50%, #0b0f20 100%);
   }
 }
 

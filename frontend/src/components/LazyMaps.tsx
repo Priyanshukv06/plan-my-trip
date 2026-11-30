@@ -5,7 +5,7 @@ const TripMapChunk = lazy(() => import("./TripMap").then((m) => ({ default: m.Tr
 const GlobeHeroChunk = lazy(() => import("./GlobeHero").then((m) => ({ default: m.GlobeHero })));
 
 export function MapPlaceholder({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`animate-pulse rounded-xl border border-rule bg-paper ${className}`} />;
+  return <div aria-hidden className={`shimmer rounded-3xl border border-rule ${className}`} />;
 }
 
 /**
@@ -24,7 +24,7 @@ class MapBoundary extends Component<{ className?: string; children: ReactNode },
     return (
       <div
         role="note"
-        className={`flex items-center justify-center rounded-xl border border-dashed border-rule-strong p-6 text-center text-sm text-ink-muted ${this.props.className ?? ""}`}
+        className={`flex items-center justify-center rounded-3xl border border-dashed border-rule-strong p-6 text-center text-sm text-ink-muted ${this.props.className ?? ""}`}
       >
         The map couldn't load. Reload the page to try again; the plan works without it.
       </div>

@@ -260,7 +260,7 @@ export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop,
   const tourStop = tourPoint ? stopsById.get(tourPoint.stopId) : undefined;
 
   return (
-    <section aria-label="Trip map" className={`relative flex flex-col overflow-hidden rounded-xl border border-rule bg-paper ${className}`}>
+    <section aria-label="Trip map" className={`relative flex flex-col overflow-hidden rounded-3xl border border-rule bg-paper shadow-[var(--shadow-lift)] ${className}`}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-rule px-3 py-2 text-xs">
         <ul className="flex flex-wrap gap-x-1 gap-y-1" aria-label="Map legend">
           {itinerary.days.map((day) => {

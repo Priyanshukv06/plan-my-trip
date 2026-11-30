@@ -104,6 +104,7 @@ export const maplibre = {
   Map: FakeMap,
   Marker: FakeMarker,
   NavigationControl: FakeControl,
+  AttributionControl: FakeControl,
   setWorkerUrl: () => undefined,
 };
 

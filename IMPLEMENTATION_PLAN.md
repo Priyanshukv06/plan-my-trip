@@ -410,6 +410,17 @@ U4 ─ E1 ─ E2 ─┬─ E4 ─ E5 ─┐               │
   being read, has a 3D/2D toggle, animated routes and a fly-through tour. MapLibre loads lazily
   (~300 kB gzip) with an error boundary and a no-WebGL message. v6 is required: v5 has advisory
   GHSA-jrc7-96c5-q579.
+- D4c (visual identity), done: colourful "sunset" theme (Bricolage Grotesque, Instrument Serif,
+  per-day and per-category colours), Motion animations that respect reduced motion, postcards,
+  "how it works", animated budget donut. Landmark photos from Wikipedia/Commons through a new
+  cached, batched `POST /api/photos`, with author and licence shown on every photo.
+- F1 (geocoding drop), done: Photon added as a fallback geocoder. Evaluation on
+  `gemini-flash-lite-latest` (20 cases, `20261130-192256`): 19/20 valid (one Gemini 503),
+  96.4% of stops on the map, up from 78.5%. Lite is now the default model, flash the fallback (U6).
+- G1/G2, done: README rewritten with screenshots in `docs/screenshots/`. A demo GIF was dropped:
+  software rendering in headless Chromium can't record the 3D map smoothly; record one on a real
+  GPU after the deploy.
+- Next: E1–E10 (AWS EC2 deploy).
 
 ### 6.4 Build order (waves)
 Everything in a wave can run in parallel; a wave starts when its inputs are in.

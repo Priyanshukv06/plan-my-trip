@@ -22,9 +22,11 @@ class Settings(BaseSettings):
     llm_provider: str = "gemini"
     gemini_api_key: SecretStr | None = None
     # Model names get retired; keep this in .env, never hard-coded in logic.
-    gemini_model: str = "gemini-flash-latest"
+    # Lite is the default: in the November 2026 evaluation it passed 20/20 while flash-latest
+    # failed every case (503 overloaded, 429 quota). Flash stays as the fallback.
+    gemini_model: str = "gemini-flash-lite-latest"
     # Tried in order when the main model is overloaded, slow, or rate limited. Empty = off.
-    gemini_fallback_models: str = "gemini-flash-lite-latest"
+    gemini_fallback_models: str = "gemini-flash-latest"
     # Per model attempt. The whole request is also capped (see itinerary_service).
     llm_timeout_seconds: float = 40.0
     # Streaming only: max wait for the FIRST chunk. Healthy streams start in 1-3 s, so a short
@@ -43,6 +45,8 @@ class Settings(BaseSettings):
     nominatim_url: str = "https://nominatim.openstreetmap.org"
     geocoder_user_agent: str = "ai-trip-planner/0.1"
     geocoder_email: str | None = None
+    # Tried when Nominatim finds nothing specific ("photon" = photon.komoot.io; empty = off).
+    geocoder_fallback: str = "photon"
 
     # Abuse protection (0 disables a limit). "LLM" = generate / stream / refine requests.
     rate_limit_llm_per_minute: int = 6

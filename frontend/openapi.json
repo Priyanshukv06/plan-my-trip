@@ -451,6 +451,178 @@
         "title": "Pace",
         "type": "string"
       },
+      "Photo": {
+        "description": "A freely licensed photo, with what's needed to credit it.",
+        "properties": {
+          "article_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Url"
+          },
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist"
+          },
+          "file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Url"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "license": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License"
+          },
+          "license_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Url"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "title": "Photo",
+        "type": "object"
+      },
+      "PhotoQuery": {
+        "additionalProperties": false,
+        "properties": {
+          "exact": {
+            "default": false,
+            "description": "Treat `query` as an exact Wikipedia article title.",
+            "title": "Exact",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "Client id for this query; the answer comes back under it.",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          },
+          "query": {
+            "description": "A landmark or place, e.g. 'Bel\u00e9m Tower' or 'Udaipur'.",
+            "maxLength": 200,
+            "minLength": 2,
+            "title": "Query",
+            "type": "string"
+          },
+          "size": {
+            "default": "large",
+            "enum": [
+              "small",
+              "large"
+            ],
+            "title": "Size",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "query"
+        ],
+        "title": "PhotoQuery",
+        "type": "object"
+      },
+      "PhotoRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/PhotoQuery"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Queries",
+            "type": "array"
+          }
+        },
+        "required": [
+          "queries"
+        ],
+        "title": "PhotoRequest",
+        "type": "object"
+      },
+      "PhotoResponse": {
+        "properties": {
+          "photos": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Photo"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Photos",
+            "type": "object"
+          }
+        },
+        "required": [
+          "photos"
+        ],
+        "title": "PhotoResponse",
+        "type": "object"
+      },
       "RefineRequest": {
         "additionalProperties": false,
         "properties": {
@@ -1420,6 +1592,48 @@
         "summary": "Weather",
         "tags": [
           "weather"
+        ]
+      }
+    },
+    "/api/photos": {
+      "post": {
+        "description": "Freely licensed landmark photos (Wikipedia lead images, served from Wikimedia Commons),\nwith author and licence for attribution. Places without a suitable photo come back as null.",
+        "operationId": "photos_api_photos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "summary": "Photos",
+        "tags": [
+          "photos"
         ]
       }
     },

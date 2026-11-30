@@ -34,8 +34,12 @@ export function RefineForm({ busy, error, onSubmit }: Props) {
   }
 
   return (
-    <form onSubmit={submit} aria-label="Change this plan" className="rounded-lg border border-rule bg-paper p-4 sm:p-5">
-      <label htmlFor="refine-instruction" className="font-display text-lg font-medium">
+    <form onSubmit={submit} aria-label="Change this plan" className="card relative overflow-hidden p-5 sm:p-6">
+      <span aria-hidden className="pointer-events-none absolute -top-20 -right-16 size-56 rounded-full opacity-20 blur-3xl" style={{ background: "var(--dusk)" }} />
+      <label htmlFor="refine-instruction" className="relative flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+        <span aria-hidden className="grid size-8 place-items-center rounded-lg text-white" style={{ background: "var(--dusk)" }}>
+          <Sparkles className="size-4" />
+        </span>
         Change something
       </label>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -51,7 +55,7 @@ export function RefineForm({ busy, error, onSubmit }: Props) {
           placeholder="e.g. Make day 2 more relaxed"
           className="field"
         />
-        <button type="submit" disabled={busy} className="btn-primary shrink-0">
+        <button type="submit" disabled={busy} className="btn-accent shrink-0">
           <Sparkles aria-hidden className="size-4" />
           {busy ? "Updating…" : "Update plan"}
         </button>

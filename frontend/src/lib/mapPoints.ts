@@ -1,7 +1,10 @@
 import type { Itinerary } from "../api/client";
 
-/** One colour per day (cycled), chosen to stay distinguishable on the map tiles. */
-export const DAY_COLORS = ["#2563eb", "#dc2626", "#16a34a", "#9333ea", "#ea580c", "#0891b2", "#be185d"];
+/**
+ * One colour per day (cycled): the brand palette, each dark enough for white numbers on it
+ * and distinct from its neighbours on the map.
+ */
+export const DAY_COLORS = ["#ef4a24", "#2f6bf0", "#008a7e", "#d63384", "#7a4cf0", "#b86e00", "#1a8a4a"];
 
 export interface MapPoint {
   stopId: string;

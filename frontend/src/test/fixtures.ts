@@ -74,6 +74,8 @@ export function routeFetch(routes: Record<string, ResponseFactory[]>) {
   if (!queues.has("/api/itineraries/locate")) {
     queues.set("/api/itineraries/locate", [() => sseResponse([["area", {}], ["done", { found: 0, missing: 0 }]])]);
   }
+  // Photos are decoration; by default none are found.
+  if (!queues.has("/api/photos")) queues.set("/api/photos", [() => jsonResponse({ photos: {} })]);
   const fetchMock = vi.fn(async (url: string, _init?: RequestInit) => {
     const queue = queues.get(url);
     if (!queue || queue.length === 0) throw new TypeError(`unexpected fetch ${url}`);

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import { ArrowRight, Minus, Plus } from "lucide-react";
 import type { TripPreferences, TripRequest } from "../api/client";
 
@@ -32,6 +32,19 @@ const INTERESTS = [
   "art",
   "photography",
 ] as const;
+/** Each interest has its own colour when chosen. */
+const INTEREST_COLORS: Record<(typeof INTERESTS)[number], string> = {
+  food: "#ff5a36",
+  culture: "#8a5cff",
+  history: "#b5651d",
+  nature: "#1f9d55",
+  adventure: "#e83e8c",
+  beaches: "#00a396",
+  nightlife: "#6d4aff",
+  shopping: "#e08a00",
+  art: "#ff4d8d",
+  photography: "#3d7bff",
+};
 const EXAMPLES = [
   "Four slow days in Lisbon: viewpoints, tiled streets and seafood",
   "Kyoto in autumn with my parents, temples and quiet gardens",
@@ -115,7 +128,7 @@ export function TripForm({ disabled, onSubmit, seed }: Props) {
             if (error) setError(null);
           }}
           placeholder="Where are you going, and what do you love doing?"
-          className="field min-h-28 resize-y font-display text-xl leading-snug sm:text-2xl"
+          className="field min-h-28 resize-y rounded-2xl px-4 py-3 font-display text-xl leading-snug font-medium sm:text-2xl"
         />
         <div className="mt-2 flex flex-wrap items-baseline justify-between gap-2 text-sm">
           {error ? (
@@ -142,7 +155,7 @@ export function TripForm({ disabled, onSubmit, seed }: Props) {
                 setDescription(example);
                 setError(null);
               }}
-              className="text-left text-ink-soft underline decoration-rule-strong underline-offset-4 hover:text-ink hover:decoration-accent"
+              className="text-left text-ink-soft underline decoration-rule-strong decoration-2 underline-offset-4 transition-colors hover:text-accent hover:decoration-accent"
             >
               {example}
             </button>
@@ -200,7 +213,7 @@ export function TripForm({ disabled, onSubmit, seed }: Props) {
           <legend className="label">Interests</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {INTERESTS.map((interest) => (
-              <label key={interest} className="chip capitalize">
+              <label key={interest} className="chip capitalize" style={{ "--chip": INTEREST_COLORS[interest] } as CSSProperties}>
                 <input
                   type="checkbox"
                   className="sr-only"
@@ -215,7 +228,7 @@ export function TripForm({ disabled, onSubmit, seed }: Props) {
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-4">
-        <button type="submit" disabled={disabled} className="btn-accent px-6 text-base">
+        <button type="submit" disabled={disabled} className="btn-accent min-h-12 px-7 text-base">
           {disabled ? "Planning…" : "Plan my trip"}
           {!disabled && <ArrowRight aria-hidden className="size-4" />}
         </button>

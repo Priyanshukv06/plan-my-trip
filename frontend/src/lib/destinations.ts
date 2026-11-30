@@ -6,6 +6,8 @@ export interface Destination {
   lng: number;
   lat: number;
   prompt: string;
+  /** Wikipedia article of its most famous sight; its lead photo becomes the postcard. */
+  landmark: string;
   /** Camera when the globe dives in: chosen to show terrain or skyline at its best. */
   view: { zoom: number; pitch: number; bearing: number };
 }
@@ -13,6 +15,7 @@ export interface Destination {
 export const DESTINATIONS: Destination[] = [
   {
     id: "kyoto",
+    landmark: "Kinkaku-ji",
     name: "Kyoto",
     country: "Japan",
     lng: 135.7681,
@@ -22,6 +25,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "lisbon",
+    landmark: "Belém Tower",
     name: "Lisbon",
     country: "Portugal",
     lng: -9.1393,
@@ -31,6 +35,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "cape-town",
+    landmark: "Table Mountain",
     name: "Cape Town",
     country: "South Africa",
     lng: 18.4241,
@@ -40,6 +45,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "cusco",
+    landmark: "Machu Picchu",
     name: "Cusco",
     country: "Peru",
     lng: -71.9675,
@@ -49,6 +55,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "reykjavik",
+    landmark: "Hallgrímskirkja",
     name: "Reykjavík",
     country: "Iceland",
     lng: -21.9426,
@@ -58,6 +65,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "udaipur",
+    landmark: "City Palace, Udaipur",
     name: "Udaipur",
     country: "India",
     lng: 73.6833,
@@ -67,6 +75,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "hanoi",
+    landmark: "Temple of Literature, Hanoi",
     name: "Hanoi",
     country: "Vietnam",
     lng: 105.8542,
@@ -76,6 +85,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "queenstown",
+    landmark: "Queenstown, New Zealand",
     name: "Queenstown",
     country: "New Zealand",
     lng: 168.6626,
@@ -85,6 +95,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "mexico-city",
+    landmark: "Palacio de Bellas Artes",
     name: "Mexico City",
     country: "Mexico",
     lng: -99.1332,
@@ -94,6 +105,7 @@ export const DESTINATIONS: Destination[] = [
   },
   {
     id: "istanbul",
+    landmark: "Hagia Sophia",
     name: "Istanbul",
     country: "Türkiye",
     lng: 28.9784,

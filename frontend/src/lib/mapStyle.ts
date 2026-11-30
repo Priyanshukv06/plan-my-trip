@@ -8,7 +8,8 @@ import type { MapLibreMap } from "./maplibre";
 export type MapTheme = "light" | "dark";
 
 export function styleUrl(theme: MapTheme): string {
-  return `https://tiles.openfreemap.org/styles/${theme === "dark" ? "dark" : "positron"}`;
+  // Liberty is the colourful OpenFreeMap style (parks, water, roads in colour); dark is tinted below.
+  return `https://tiles.openfreemap.org/styles/${theme === "dark" ? "dark" : "liberty"}`;
 }
 
 const TERRARIUM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
@@ -16,8 +17,8 @@ const DEM_ATTRIBUTION = 'Elevation: <a href="https://registry.opendata.aws/terra
 
 const PALETTE = {
   light: {
-    building: "#e4e2dd",
-    buildingTop: "#d6d3cc",
+    building: "#efe6dc",
+    buildingTop: "#e2d3c3",
     shadow: "#6b6862",
     highlight: "#ffffff",
     sky: "#dfe6ea",
@@ -26,14 +27,14 @@ const PALETTE = {
     casing: "#ffffff",
   },
   dark: {
-    building: "#262624",
-    buildingTop: "#34332f",
+    building: "#262d52",
+    buildingTop: "#323a66",
     shadow: "#000000",
     highlight: "#5a5853",
-    sky: "#0d1014",
-    horizon: "#1b1b1a",
-    fog: "#121211",
-    casing: "#121211",
+    sky: "#0b0f20",
+    horizon: "#1d2650",
+    fog: "#141a36",
+    casing: "#0b0f20",
   },
 } as const;
 
@@ -53,6 +54,15 @@ function firstSymbolLayer(map: MapLibreMap): string | undefined {
 export function decorateStyle(map: MapLibreMap, theme: MapTheme): void {
   const colors = PALETTE[theme];
   const beforeId = firstSymbolLayer(map);
+
+  // Liberty ships its own extruded buildings; ours replace them so both themes match.
+  if (map.getLayer("building-3d")) map.setLayoutProperty("building-3d", "visibility", "none");
+
+  // The stock dark style is near-black; tint land and sea towards the app's night-sky navy.
+  if (theme === "dark") {
+    if (map.getLayer("background")) map.setPaintProperty("background", "background-color", "#1a2142");
+    if (map.getLayer("water")) map.setPaintProperty("water", "fill-color", "#0c1230");
+  }
 
   // Terrain and hillshade use separate sources, as MapLibre recommends, so each caches its own tiles.
   for (const id of ["terrain-dem", "hillshade-dem"]) {

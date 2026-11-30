@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
-from app.api import itineraries, locate, trips, weather
+from app.api import itineraries, locate, photos, trips, weather
 from app.api.deps import OptionalDbDep, SettingsDep, limit_llm, limit_other
 from app.api.errors import install_error_handlers
 from app.config import Settings, get_settings
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await wait_for_pending_writes()
-        for name in ("geocoder", "weather", "llm"):
+        for name in ("geocoder", "weather", "llm", "photos"):
             client = getattr(app.state, name, None)
             close = getattr(client, "aclose", None)
             if close:
@@ -68,6 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.geocoder = None
     app.state.weather = None
     app.state.llm = None
+    app.state.photos = None
     app.state.metrics = Metrics()
     app.state.limits = Limits(settings)
     app.state.capacity = Capacity(settings)
@@ -174,7 +175,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Every itinerary route calls the LLM, so the whole router gets the strict limit.
     app.include_router(itineraries.router, dependencies=[Depends(limit_llm)])
-    for router in (locate.router, weather.router, trips.router):
+    for router in (locate.router, weather.router, trips.router, photos.router):
         app.include_router(router, dependencies=[Depends(limit_other)])
     return app
 

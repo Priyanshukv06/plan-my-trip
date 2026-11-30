@@ -119,6 +119,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photos
+         * @description Freely licensed landmark photos (Wikipedia lead images, served from Wikimedia Commons),
+         *     with author and licence for attribution. Places without a suitable photo come back as null.
+         */
+        post: operations["photos_api_photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/ready": {
         parameters: {
             query?: never;
@@ -360,6 +381,67 @@ export interface components {
          * @enum {string}
          */
         Pace: "relaxed" | "balanced" | "packed";
+        /**
+         * Photo
+         * @description A freely licensed photo, with what's needed to credit it.
+         */
+        Photo: {
+            /** Article Url */
+            article_url?: string | null;
+            /** Artist */
+            artist?: string | null;
+            /** File Url */
+            file_url?: string | null;
+            /** Height */
+            height: number;
+            /** License */
+            license?: string | null;
+            /** License Url */
+            license_url?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url: string;
+            /** Width */
+            width: number;
+        };
+        /** PhotoQuery */
+        PhotoQuery: {
+            /**
+             * Exact
+             * @description Treat `query` as an exact Wikipedia article title.
+             * @default false
+             */
+            exact: boolean;
+            /**
+             * Key
+             * @description Client id for this query; the answer comes back under it.
+             */
+            key: string;
+            /**
+             * Query
+             * @description A landmark or place, e.g. 'Belém Tower' or 'Udaipur'.
+             */
+            query: string;
+            /**
+             * Size
+             * @default large
+             * @enum {string}
+             */
+            size: "small" | "large";
+        };
+        /** PhotoRequest */
+        PhotoRequest: {
+            /** Queries */
+            queries: components["schemas"]["PhotoQuery"][];
+        };
+        /** PhotoResponse */
+        PhotoResponse: {
+            /** Photos */
+            photos: {
+                [key: string]: components["schemas"]["Photo"] | null;
+            };
+        };
         /** RefineRequest */
         RefineRequest: {
             /**
@@ -933,6 +1015,39 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    photos_api_photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

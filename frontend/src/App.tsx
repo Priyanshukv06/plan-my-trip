@@ -6,7 +6,8 @@ import { LazyGlobe, LazyTripMap } from "./components/LazyMaps";
 import { DayList, ItineraryView } from "./components/ItineraryView";
 import { RefineForm } from "./components/RefineForm";
 import { SharePanel } from "./components/SharePanel";
-import { DaySkeleton, ErrorNotice, Progress, WeatherAdvice } from "./components/Status";
+import { DestinationMarquee, Hero, HowItWorks } from "./components/Landing";
+import { DaySkeleton, ErrorNotice, PlanningScene, Progress, WeatherAdvice } from "./components/Status";
 import { TripForm } from "./components/TripForm";
 import { TripNotes } from "./components/TripNotes";
 import { useActiveDay } from "./hooks/useActiveDay";
@@ -66,6 +67,19 @@ export default function App() {
     </div>
   );
 
+  const form = (
+    <TripForm
+      disabled={working}
+      seed={seed}
+      onSubmit={(request) => {
+        setComposerOpen(false);
+        setSelectedStopId(null);
+        void planner.generate(request);
+      }}
+    />
+  );
+  const error = planner.status === "error" && planner.error && <ErrorNotice error={planner.error} onRetry={planner.retry} />;
+
   return (
     <>
       <Header>
@@ -77,130 +91,133 @@ export default function App() {
         )}
       </Header>
 
-      <main className="mx-auto max-w-[1440px] px-4 sm:px-6">
-        <div
-          className={
-            hasPlan
-              ? "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,44%)] lg:gap-10"
-              : "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(420px,50%)] lg:gap-12"
-          }
-        >
-          <div className={hasPlan ? "space-y-8 py-8" : "max-w-2xl space-y-8 py-10 sm:py-16 lg:py-20"}>
-            <section aria-label="Plan a new trip" hidden={!showComposer} className="space-y-6">
-              {!hasPlan && (
-                <div className="animate-rise space-y-4">
-                  <p className="font-mono text-xs tracking-widest text-ink-muted uppercase">Itineraries · 3D maps · Weather</p>
-                  <h1 className="font-display text-5xl leading-[1.05] font-medium tracking-tight text-balance sm:text-6xl">
-                    Tell us the trip.
-                    <br />
-                    <span className="text-ink-muted">Get the plan, day by day.</span>
-                  </h1>
-                  <p className="max-w-xl text-lg text-ink-soft">
-                    A timed itinerary with real places, a 3D map you can fly through, a budget, and a check against the
-                    weather forecast.
-                  </p>
-                </div>
-              )}
-              {!hasPlan && !wide && globe("h-[22rem]")}
-              {hasPlan && (
+      {!hasPlan ? (
+        <main>
+          <Hero
+            wide={wide}
+            globe={globe(wide ? "h-full" : "h-[22rem]", working ? "Writing your plan" : undefined)}
+            form={
+              <div className="space-y-5">
+                {form}
+                {progress}
+                {busy && <PlanningScene daysReady={0} />}
+                {error}
+              </div>
+            }
+          />
+          {!working && (
+            <>
+              <DestinationMarquee
+                onPick={(destination) => {
+                  pickDestination(destination);
+                  window.scrollTo?.({ top: 0, behavior: "smooth" });
+                }}
+              />
+              <HowItWorks />
+            </>
+          )}
+        </main>
+      ) : (
+        <main className="mx-auto max-w-[1440px] px-4 sm:px-6">
+          <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(380px,44%)] lg:gap-10">
+            <div className="space-y-8 py-8">
+              <section aria-label="Plan a new trip" hidden={!showComposer} className="card space-y-5 p-5 sm:p-6">
                 <div className="flex items-center justify-between">
-                  <h2 className="font-display text-2xl font-medium">Plan a new trip</h2>
+                  <h2 className="font-display text-2xl font-bold tracking-tight">Plan a new trip</h2>
                   <button type="button" className="btn-ghost" onClick={() => setComposerOpen(false)}>
                     Cancel
                   </button>
                 </div>
-              )}
-              <div className={hasPlan ? "rounded-lg border border-rule bg-paper p-5" : ""}>
-                <TripForm
-                  disabled={working}
-                  seed={seed}
-                  onSubmit={(request) => {
-                    setComposerOpen(false);
-                    setSelectedStopId(null);
-                    void planner.generate(request);
-                  }}
-                />
-              </div>
-            </section>
-
-            {progress}
-
-            {planner.status === "error" && planner.error && <ErrorNotice error={planner.error} onRetry={planner.retry} />}
-
-            {showPartial ? (
-              <section aria-label="Itinerary preview" className="space-y-10">
-                <DayList days={planner.partialDays} />
-                {planner.status === "streaming" && <DaySkeleton />}
+                {form}
               </section>
-            ) : (
-              planner.itinerary && (
-                <ItineraryView
-                  key={planner.version}
-                  itinerary={planner.itinerary}
-                  activeDayId={activeDayId}
-                  weather={planner.weather}
-                  locationStatus={planner.locationStatus}
-                  editing={{
-                    disabled: working,
-                    onRemove: planner.removeStop,
-                    onMove: planner.moveStop,
-                    onReorder: planner.reorderStop,
-                  }}
-                  selection={{ selectedStopId, onSelect: setSelectedStopId }}
-                  dayTools={(day) => (
-                    <DayRefine
-                      day={day}
-                      busy={working}
-                      onSubmit={(instruction, dayId) => void planner.refine(instruction, { targetDayId: dayId })}
-                    />
-                  )}
-                  actions={
-                    <div className="space-y-4">
-                      <SharePanel
-                        {...sharing}
-                        disabled={working}
-                        onSave={() => void sharing.save()}
-                        onRevoke={() => void sharing.revoke()}
-                        onDelete={() => void sharing.remove()}
+
+              {progress}
+              {error}
+
+              {showPartial ? (
+                <section aria-label="Itinerary preview" className="space-y-10">
+                  {planner.status === "streaming" && <PlanningScene daysReady={planner.partialDays.length} />}
+                  <DayList days={planner.partialDays} />
+                  {planner.status === "streaming" && <DaySkeleton />}
+                </section>
+              ) : (
+                planner.itinerary && (
+                  <ItineraryView
+                    key={planner.version}
+                    itinerary={planner.itinerary}
+                    activeDayId={activeDayId}
+                    weather={planner.weather}
+                    locationStatus={planner.locationStatus}
+                    editing={{
+                      disabled: working,
+                      onRemove: planner.removeStop,
+                      onMove: planner.moveStop,
+                      onReorder: planner.reorderStop,
+                    }}
+                    selection={{ selectedStopId, onSelect: setSelectedStopId }}
+                    dayTools={(day) => (
+                      <DayRefine
+                        day={day}
+                        busy={working}
+                        onSubmit={(instruction, dayId) => void planner.refine(instruction, { targetDayId: dayId })}
                       />
-                      {planner.weather?.suggestion && (
-                        <WeatherAdvice
+                    )}
+                    actions={
+                      <div className="space-y-4">
+                        <SharePanel
+                          {...sharing}
                           disabled={working}
-                          onAdjust={() => void planner.refine(planner.weather!.suggestion!)}
+                          onSave={() => void sharing.save()}
+                          onRevoke={() => void sharing.revoke()}
+                          onDelete={() => void sharing.remove()}
                         />
-                      )}
-                    </div>
-                  }
-                  map={!wide ? map : undefined}
-                  notes={
-                    <div className="space-y-10">
-                      <RefineForm busy={working} error={planner.refineError} onSubmit={planner.refine} />
-                      <TripNotes itinerary={planner.itinerary} />
-                    </div>
-                  }
-                />
-              )
+                        {planner.weather?.suggestion && (
+                          <WeatherAdvice
+                            disabled={working}
+                            onAdjust={() => void planner.refine(planner.weather!.suggestion!)}
+                          />
+                        )}
+                      </div>
+                    }
+                    map={!wide ? map : undefined}
+                    notes={
+                      <div className="space-y-10">
+                        <RefineForm busy={working} error={planner.refineError} onSubmit={planner.refine} />
+                        <TripNotes itinerary={planner.itinerary} />
+                      </div>
+                    }
+                  />
+                )
+              )}
+            </div>
+
+            {wide && (
+              <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] py-8 lg:block" aria-label="Map panel">
+                {map ?? globe("h-full", "The map appears when the plan is ready")}
+              </aside>
             )}
           </div>
+        </main>
+      )}
 
-          {wide && (
-            <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] py-8 lg:block" aria-label={hasPlan ? "Map panel" : "Globe"}>
-              {hasPlan ? (map ?? globe("h-full", "The map appears when the plan is ready")) : globe("h-full", working ? "Writing your plan" : undefined)}
-            </aside>
-          )}
+      <footer className="border-t border-rule/70">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-8 text-xs text-ink-muted sm:px-6">
+          <p className="max-w-3xl">
+            Plans are AI-generated: check opening hours and prices before you go. Map data ©{" "}
+            <a className="underline" href="https://www.openstreetmap.org/copyright">
+              OpenStreetMap
+            </a>{" "}
+            contributors, tiles by{" "}
+            <a className="underline" href="https://openfreemap.org">
+              OpenFreeMap
+            </a>
+            , elevation from the AWS Terrain Tiles dataset, weather by Open-Meteo. Photos from Wikimedia Commons,
+            credited on each photo.
+          </p>
+          <p className="font-display text-sm font-bold text-ink">
+            Plan My <span className="text-sunset">Trip</span>
+          </p>
         </div>
-      </main>
-
-      <footer className="mx-auto max-w-[1440px] px-4 py-10 text-xs text-ink-muted sm:px-6">
-        Plans are AI-generated: check opening hours and prices before you go. Map data ©{" "}
-        <a className="underline" href="https://www.openstreetmap.org/copyright">
-          OpenStreetMap
-        </a>{" "}
-        contributors, tiles by{" "}
-        <a className="underline" href="https://openfreemap.org">
-          OpenFreeMap
-        </a>
-        , elevation from the AWS Terrain Tiles dataset, weather by Open-Meteo.
       </footer>
     </>
   );

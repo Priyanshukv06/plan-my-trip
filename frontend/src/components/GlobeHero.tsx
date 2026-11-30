@@ -53,8 +53,10 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
       zoom: globeZoom(container),
       maxPitch: 75,
       scrollZoom: false,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
+    // Top right, so the credit never sits on top of the destination list.
+    instance.addControl(new maplibre.AttributionControl({ compact: true }), "top-right");
     // Centre the globe in the space above the destination list.
     if (onPickRef.current) instance.setPadding({ top: 0, left: 0, right: 0, bottom: CHIP_SPACE });
     instance.on("style.load", () => {
@@ -141,7 +143,7 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-xl border border-rule bg-paper ${className}`}>
+    <div className={`relative globe-panel overflow-hidden rounded-3xl border border-rule shadow-[var(--shadow-lift)] ${className}`}>
       {webgl ? (
         // MapLibre's CSS makes its container position: relative, so it fills an absolute wrapper instead.
         <div aria-hidden className="absolute inset-0">
@@ -175,12 +177,12 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
           ) : (
             <div className="pointer-events-auto">
               <p className="mb-2 font-mono text-[0.7rem] tracking-widest text-ink-muted uppercase">Start from a place</p>
-              <ul className="flex flex-wrap gap-1.5" aria-label="Example destinations">
+              <ul className="-mx-3 flex gap-1.5 overflow-x-auto px-3 pb-1 [scrollbar-width:none] sm:-mx-4 sm:px-4" aria-label="Example destinations">
                 {DESTINATIONS.map((d) => (
-                  <li key={d.id}>
+                  <li key={d.id} className="shrink-0">
                     <button
                       type="button"
-                      className="rounded-full border border-rule-strong bg-paper/85 px-3 py-1.5 text-sm text-ink-soft backdrop-blur transition-colors hover:border-ink hover:text-ink"
+                      className="rounded-full border border-rule-strong bg-paper/85 px-3.5 py-1.5 text-sm font-medium whitespace-nowrap text-ink-soft backdrop-blur transition-all hover:-translate-y-px hover:border-accent hover:text-accent"
                       onClick={() => pick(d)}
                     >
                       {d.name}
