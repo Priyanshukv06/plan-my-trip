@@ -3,7 +3,7 @@ import type { ApiError, Day, Itinerary, TripRequest } from "../api/client";
 import { refineItinerary, streamItinerary, type RefineOptions, type StreamUpdate } from "../api/itineraries";
 import { locateStops, type DestinationArea, type LatLng, type LocateStatus } from "../api/locate";
 import { fetchTripWeather, type TripWeather } from "../api/weather";
-import { moveStop, removeStop, setStopPoint, withoutEmptyDays } from "../lib/editItinerary";
+import { moveStop, removeStop, reorderStop, setStopPoint, withoutEmptyDays } from "../lib/editItinerary";
 
 export type PlannerStatus = "idle" | "loading" | "streaming" | "success" | "error";
 export type MapStatus = "idle" | "locating" | "ready";
@@ -233,6 +233,10 @@ export function useTripPlanner() {
     (dayId: string, stopId: string, direction: -1 | 1) => edit((it) => moveStop(it, dayId, stopId, direction)),
     [edit],
   );
+  const reorderStopInDay = useCallback(
+    (dayId: string, from: number, to: number) => edit((it) => reorderStop(it, dayId, from, to)),
+    [edit],
+  );
 
   useEffect(
     () => () => {
@@ -243,5 +247,13 @@ export function useTripPlanner() {
     [],
   );
 
-  return { ...state, generate, retry, refine, removeStop: removeStopById, moveStop: moveStopById };
+  return {
+    ...state,
+    generate,
+    retry,
+    refine,
+    removeStop: removeStopById,
+    moveStop: moveStopById,
+    reorderStop: reorderStopInDay,
+  };
 }

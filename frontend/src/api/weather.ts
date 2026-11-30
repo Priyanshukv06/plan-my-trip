@@ -17,26 +17,22 @@ export function fetchTripWeather(itinerary: Itinerary, startDate: string, signal
   );
 }
 
-const ICONS: Record<DayWeather["kind"], string> = {
-  clear: "☀️",
-  cloudy: "⛅",
-  fog: "🌫️",
-  drizzle: "🌦️",
-  rain: "🌧️",
-  snow: "❄️",
-  storm: "⛈️",
-  unknown: "❔",
-};
-
-/** Short badge text, e.g. "🌧️ Light rain · 98% · 12–20°C (forecast)". */
+/** Short text, e.g. "Light rain · 98% · 12–20°C". Icons are added by the UI. */
 export function weatherLabel(day: DayWeather): string {
-  const parts = [`${ICONS[day.kind]} ${day.summary}`];
+  if (day.source === "unavailable") return "Weather unavailable";
+  const parts = [day.summary];
   if (day.precipitation_probability != null && day.precipitation_probability > 0) {
     parts.push(`${day.precipitation_probability}%`);
   }
   if (day.temp_min != null && day.temp_max != null) {
     parts.push(`${Math.round(day.temp_min)}–${Math.round(day.temp_max)}°C`);
   }
-  const source = day.source === "forecast" ? "forecast" : day.source === "unavailable" ? "unavailable" : `historical reference${day.reference_date ? `, ${day.reference_date}` : ""}`;
-  return `${parts.join(" · ")} (${source})`;
+  return parts.join(" · ");
+}
+
+/** Where the numbers come from, in words a traveller understands. */
+export function weatherSource(day: DayWeather): string {
+  if (day.source === "forecast") return "Forecast";
+  if (day.source === "unavailable") return "No data for this date";
+  return day.reference_date ? `Same date last year (${day.reference_date})` : "Same date last year";
 }

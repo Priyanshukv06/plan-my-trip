@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { weatherLabel, type DayWeather } from "./weather";
+import { weatherLabel, weatherSource, type DayWeather } from "./weather";
 
 const base: DayWeather = {
   day_id: "d1",
@@ -12,19 +12,23 @@ const base: DayWeather = {
   temp_min: 11.6,
   precipitation_mm: 0,
   precipitation_probability: 0,
+  reference_date: null,
   wet: false,
   outdoor_stops: [],
 };
 
-test("labels forecast and typical days differently", () => {
-  expect(weatherLabel(base)).toBe("☀️ Clear sky · 12–20°C (forecast)");
-  expect(weatherLabel({ ...base, source: "historical_reference", precipitation_probability: null })).toBe(
-    "☀️ Clear sky · 12–20°C (historical reference)",
+test("labels summary, rain chance and temperatures", () => {
+  expect(weatherLabel(base)).toBe("Clear sky · 12–20°C");
+  expect(weatherLabel({ ...base, kind: "storm", summary: "Thunderstorm", precipitation_probability: 70, temp_max: null })).toBe(
+    "Thunderstorm · 70%",
   );
 });
 
-test("shows the rain chance and copes with missing temperatures", () => {
-  expect(weatherLabel({ ...base, kind: "storm", summary: "Thunderstorm", precipitation_probability: 70, temp_max: null })).toBe(
-    "⛈️ Thunderstorm · 70% (forecast)",
+test("explains the data source, including unavailable days", () => {
+  expect(weatherSource(base)).toBe("Forecast");
+  expect(weatherSource({ ...base, source: "historical_reference", reference_date: "2025-11-03" })).toBe(
+    "Same date last year (2025-11-03)",
   );
+  expect(weatherLabel({ ...base, source: "unavailable" })).toBe("Weather unavailable");
+  expect(weatherSource({ ...base, source: "unavailable" })).toBe("No data for this date");
 });

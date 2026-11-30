@@ -26,6 +26,22 @@ export function moveStop(itinerary: Itinerary, dayId: string, stopId: string, di
   };
 }
 
+/** Move the stop at `from` to position `to` within one day (drag and drop). */
+export function reorderStop(itinerary: Itinerary, dayId: string, from: number, to: number): Itinerary {
+  return {
+    ...itinerary,
+    days: itinerary.days.map((day) => {
+      if (day.id !== dayId || from === to || from < 0 || to < 0 || from >= day.stops.length || to >= day.stops.length) {
+        return day;
+      }
+      const stops = [...day.stops];
+      const [moved] = stops.splice(from, 1);
+      stops.splice(to, 0, moved!);
+      return { ...day, stops };
+    }),
+  };
+}
+
 /** The API rejects days without stops, so empty days are dropped (and renumbered) before sending. */
 export function withoutEmptyDays(itinerary: Itinerary): Itinerary {
   const days = itinerary.days
