@@ -1,5 +1,7 @@
 # Plan My Trip
 
+**[Try the live demo →](https://plan.priyanshukv.online/)**
+
 Describe a trip in plain words and watch an AI write a timed, day-by-day itinerary. Every stop lands on a 3D map you can fly through, famous sights come with real photos, and the plan is checked against the weather forecast.
 
 ![Landing page: headline, trip form and a 3D globe](docs/screenshots/landing-light.jpg)
@@ -32,7 +34,7 @@ Describe a trip in plain words and watch an AI write a timed, day-by-day itinera
 - **Weather-aware.** With a start date, each day gets an Open-Meteo forecast (or last year's weather for far-off dates). When rain hits a day with outdoor stops, one click asks the AI to re-plan around it.
 - **Edit and refine.** Drag stops into a new order, rewrite a single day, or ask for changes in plain words. The AI edits the plan you actually see, including your own changes.
 - **Share links.** Save a plan and get an unguessable link. A private token kept in your browser can turn the link off or delete the trip, so no accounts are needed.
-- **Built to fail gracefully.** A fallback model takes over when the main one is overloaded, slow or rate limited. The WebGL map loads lazily, with a message if WebGL is unavailable. Every animation respects the OS "reduce motion" setting, and dark mode follows the OS.
+- **Built to fail gracefully.** A fallback model takes over when the main one is overloaded, slow or rate limited. The WebGL map loads lazily, with a message if WebGL is unavailable. Every animation respects the OS "reduce motion" setting, and the header lets you switch between light and dark mode.
 - **Measured, not guessed.** An evaluation harness runs 20 fixed trips through the real pipeline and scores validity, day count, pace, map coverage, kilometres per day and refine stability, so model and prompt changes are compared with numbers.
 
 ## Evaluation (gemini-flash-lite-latest, 20 trips)
