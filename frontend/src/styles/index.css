@@ -56,7 +56,7 @@
 
 @layer base {
   html {
-    color-scheme: light dark;
+    color-scheme: light;
     --sunset: linear-gradient(120deg, #ff3d6e 0%, #ff5a36 45%, #ffb020 100%);
     --lagoon: linear-gradient(120deg, #00b3a4 0%, #3d7bff 100%);
     --dusk: linear-gradient(120deg, #3d7bff 0%, #8a5cff 50%, #ff4d8d 100%);
@@ -73,9 +73,9 @@
     font-optical-sizing: auto;
   }
 
-  /* Dark theme follows the operating system: a deep night sky with brighter accents. */
-  @media (prefers-color-scheme: dark) {
-    :root {
+  /* The header switch sets data-theme; the initial value follows the operating system. */
+  :root[data-theme="dark"] {
+      color-scheme: dark;
       --color-ink: #f2f1fb;
       --color-ink-soft: #c9c7dc;
       --color-ink-muted: #9894b0;
@@ -93,7 +93,6 @@
       --color-danger-wash: #3a1718;
       --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -8px rgb(0 0 0 / 0.5);
       --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.3), 0 18px 40px -12px rgb(0 0 0 / 0.7);
-    }
   }
 
   :focus-visible {
@@ -176,7 +175,7 @@
   @apply border border-white/60 shadow-[var(--shadow-lift)] backdrop-blur-xl;
   background: color-mix(in oklab, var(--color-paper) 78%, transparent);
 
-  @media (prefers-color-scheme: dark) {
+  :root[data-theme="dark"] & {
     border-color: rgb(255 255 255 / 0.08);
   }
 }
@@ -258,7 +257,7 @@
   animation-delay: -3s;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .aurora span {
     opacity: 0.4 !important;
   }
@@ -301,7 +300,7 @@
   mask-image: radial-gradient(130% 85% at 0% 0%, black 25%, transparent 72%);
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .hero-photo {
     opacity: 0.32;
   }
@@ -415,7 +414,7 @@
   font-size: 10px;
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   :root {
     --map-icon-filter: invert(1);
   }
@@ -440,7 +439,7 @@
   background: radial-gradient(circle at 50% 42%, #dfe9ff 0%, #f3efff 42%, #fff4ec 78%);
 }
 
-@media (prefers-color-scheme: dark) {
+:root[data-theme="dark"] {
   .globe-panel {
     background:
       radial-gradient(1px 1px at 12% 18%, #fff9 50%, transparent 51%),

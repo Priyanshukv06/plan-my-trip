@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Globe2, Undo2 } from "lucide-react";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useActiveTheme } from "../hooks/useTheme";
 import { DESTINATIONS, type Destination } from "../lib/destinations";
 import { canUseWebGL, maplibre, type MapLibreMap } from "../lib/maplibre";
 import { decorateStyle, setRelief, styleUrl, type MapTheme } from "../lib/mapStyle";
@@ -36,7 +37,8 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
   const [webgl] = useState(canUseWebGL);
-  const theme: MapTheme = useMediaQuery("(prefers-color-scheme: dark)") ? "dark" : "light";
+  const theme: MapTheme = useActiveTheme();
+  const [mapReady, setMapReady] = useState(false);
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [focus, setFocus] = useState<Destination | null>(null);
   const themeRef = useRef(theme);
@@ -68,6 +70,7 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
       decorateStyle(instance, themeRef.current);
       setRelief(instance, true);
     });
+    instance.on("load", () => setMapReady(true));
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => instance.resize());
     observer?.observe(container);
     setMap(instance);
@@ -155,6 +158,7 @@ export function GlobeHero({ onPick, caption, className = "" }: Props) {
         </div>
       )}
       {map && DESTINATIONS.map((d) => <GlobePin key={d.id} map={map} destination={d} active={focus?.id === d.id} onPick={onPick ? pick : undefined} />)}
+      {webgl && !mapReady && <p role="status" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-sm font-medium text-ink-soft">Loading the 3D globe… You can start planning now.</p>}
 
       {caption && (
         <p className="pointer-events-none absolute inset-x-0 bottom-6 text-center font-mono text-xs tracking-widest text-ink-muted uppercase">{caption}</p>

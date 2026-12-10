@@ -4,8 +4,13 @@ import { Component, lazy, Suspense, type ComponentProps, type ReactNode } from "
 const TripMapChunk = lazy(() => import("./TripMap").then((m) => ({ default: m.TripMap })));
 const GlobeHeroChunk = lazy(() => import("./GlobeHero").then((m) => ({ default: m.GlobeHero })));
 
+/** Download the map code while the AI is writing, before the itinerary needs it. */
+export function preloadTripMap() {
+  void import("./TripMap");
+}
+
 export function MapPlaceholder({ className = "" }: { className?: string }) {
-  return <div aria-hidden className={`shimmer rounded-3xl border border-rule ${className}`} />;
+  return <div role="status" className={`shimmer flex items-center justify-center rounded-3xl border border-rule text-sm font-medium text-ink-soft ${className}`}>Loading the 3D map…</div>;
 }
 
 /**

@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 import { motion, useScroll, useSpring } from "motion/react";
+import { Moon, Sun } from "lucide-react";
+import { useTheme } from "../hooks/useTheme";
 
 export function Header({ children }: { children?: ReactNode }) {
+  const [theme, setTheme] = useTheme();
   // A thin sunset bar along the bottom edge shows how far down the page you are.
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 30, restDelta: 0.001 });
@@ -34,7 +37,18 @@ export function Header({ children }: { children?: ReactNode }) {
             Plan My <span className="text-sunset">Trip</span>
           </span>
         </a>
-        <div className="flex items-center gap-2">{children}</div>
+        <div className="flex items-center gap-2">
+          {children}
+          <button
+            type="button"
+            className="btn-quiet min-h-9 px-2.5"
+            aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            {theme === "dark" ? <Sun aria-hidden className="size-4" /> : <Moon aria-hidden className="size-4" />}
+          </button>
+        </div>
       </div>
       <motion.div
         aria-hidden

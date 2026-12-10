@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 import { Plus } from "lucide-react";
 import { DayRefine } from "./components/DayRefine";
 import { Header } from "./components/Header";
-import { LazyGlobe, LazyTripMap } from "./components/LazyMaps";
+import { LazyGlobe, LazyTripMap, preloadTripMap } from "./components/LazyMaps";
 import { DayList, ItineraryView } from "./components/ItineraryView";
 import { RefineForm } from "./components/RefineForm";
 import { SharePanel } from "./components/SharePanel";
@@ -72,6 +72,7 @@ export default function App() {
       disabled={working}
       seed={seed}
       onSubmit={(request) => {
+        preloadTripMap();
         setComposerOpen(false);
         setSelectedStopId(null);
         void planner.generate(request);

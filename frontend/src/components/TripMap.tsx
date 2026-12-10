@@ -5,6 +5,7 @@ import { Mountain, Plane, Square } from "lucide-react";
 import type { Itinerary } from "../api/client";
 import type { DestinationArea } from "../api/locate";
 import { useMediaQuery } from "../hooks/useMediaQuery";
+import { useActiveTheme } from "../hooks/useTheme";
 import type { MapStatus } from "../hooks/useTripPlanner";
 import { bearingBetween, boundsOf, dayRoutes, partialPath, type DayRoute, type LngLat } from "../lib/geo";
 import { canUseWebGL, maplibre, type MapLibreMap } from "../lib/maplibre";
@@ -65,10 +66,11 @@ const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 
 export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop, activeDayId = null, className = "h-80" }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [map, setMap] = useState<MapLibreMap | null>(null);
+  const [mapReady, setMapReady] = useState(false);
   // Increments each time a style finishes loading, so layer effects re-run after a theme swap.
   const [styleEpoch, setStyleEpoch] = useState(0);
   const [webgl] = useState(canUseWebGL);
-  const theme: MapTheme = useMediaQuery("(prefers-color-scheme: dark)") ? "dark" : "light";
+  const theme: MapTheme = useActiveTheme();
   const reduced = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [relief, setReliefOn] = useState(true);
   const [pickedDayId, setPickedDayId] = useState<string | null>(null);
@@ -112,6 +114,7 @@ export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop,
       ensureRouteLayers(instance, themeRef.current);
       setStyleEpoch((epoch) => epoch + 1);
     });
+    instance.on("load", () => setMapReady(true));
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => instance.resize());
     observer?.observe(container);
     setMap(instance);
@@ -293,6 +296,7 @@ export function TripMap({ itinerary, area, status, selectedStopId, onSelectStop,
           <div className="absolute inset-0">
             <div ref={containerRef} className="trip-map h-full w-full" />
           </div>
+          {!mapReady && <p role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center bg-paper/70 text-sm font-medium text-ink-soft">Loading map tiles… Your trip is ready to read.</p>}
           {map &&
             points.map((point) => (
               <Pin
